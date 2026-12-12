@@ -1,0 +1,220 @@
+:root {
+  color-scheme: dark;
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: #10111a;
+  color: #f3f2f8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  width: 340px;
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 10% 0%, rgba(124, 92, 255, 0.18), transparent 46%),
+    #10111a;
+}
+
+.panel {
+  padding: 18px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 17px;
+}
+
+.brand-mark {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid rgba(176, 157, 255, 0.3);
+  border-radius: 12px;
+  background: #211b3c;
+  color: #c6b8ff;
+  font-size: 23px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.1px;
+}
+
+.header p {
+  margin: 2px 0 0;
+  color: #9997a8;
+  font-size: 12px;
+}
+
+.version {
+  margin-left: auto;
+  color: #777587;
+  font-size: 10px;
+}
+
+.site-card {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 18px;
+  padding: 12px 13px;
+  border: 1px solid #2a2936;
+  border-radius: 11px;
+  background: rgba(25, 25, 37, 0.86);
+}
+
+.eyebrow {
+  color: #a49bbf;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+#hostname {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status {
+  color: #aaa8b8;
+  font-size: 11px;
+}
+
+.status.is-on {
+  color: #8de0b0;
+}
+
+.status.is-skipped {
+  color: #e8c77d;
+}
+
+.settings-section {
+  display: grid;
+  gap: 7px;
+}
+
+.field-label {
+  margin-top: 2px;
+  color: #c9c7d3;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+select,
+input[type="time"] {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid #393746;
+  border-radius: 8px;
+  outline: none;
+  background: #1b1a26;
+  color: #f3f2f8;
+  font: inherit;
+  font-size: 12px;
+}
+
+select:focus,
+input[type="time"]:focus {
+  border-color: #8c75ff;
+}
+
+.auto-options {
+  display: grid;
+  gap: 7px;
+  margin-top: 9px;
+}
+
+.schedule-options {
+  display: none;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.schedule-options.visible {
+  display: grid;
+}
+
+.schedule-options label {
+  display: grid;
+  gap: 5px;
+  color: #aaa8b8;
+  font-size: 10px;
+}
+
+.site-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.button {
+  min-height: 37px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  transition: background 120ms ease, border-color 120ms ease, opacity 120ms ease;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.button-primary {
+  background: #7658f5;
+  color: #fff;
+}
+
+.button-primary:hover:not(:disabled) {
+  background: #866cff;
+}
+
+.button-secondary {
+  border-color: #393746;
+  background: #1b1a26;
+  color: #d7d4e3;
+}
+
+.button-secondary:hover:not(:disabled) {
+  border-color: #7562bd;
+}
+
+.button-text {
+  min-height: 28px;
+  padding: 0;
+  background: transparent;
+  color: #a99af3;
+  font-size: 11px;
+}
+
+.message {
+  min-height: 14px;
+  margin: 9px 0 0;
+  color: #ff9a9a;
+  font-size: 10px;
+}
+
+footer {
+  margin-top: 7px;
+  color: #777587;
+  font-size: 10px;
+  text-align: center;
+}
+
+[hidden] {
+  display: none !important;
+}

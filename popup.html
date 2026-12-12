@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Smart Edge Dark Mode</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main class="panel">
+      <header class="header">
+        <div class="brand-mark" aria-hidden="true">☾</div>
+        <div>
+          <h1>Smart Edge</h1>
+          <p>Dark Mode</p>
+        </div>
+        <span id="version" class="version"></span>
+      </header>
+
+      <section class="site-card" aria-live="polite">
+        <span class="eyebrow">TRANG HIỆN TẠI</span>
+        <strong id="hostname">Đang tải...</strong>
+        <span id="status" class="status">Đang kiểm tra trang...</span>
+      </section>
+
+      <section class="settings-section">
+        <label class="field-label" for="mode">Chế độ hoạt động</label>
+        <select id="mode">
+          <option value="auto">Auto — tự động</option>
+          <option value="manual">Manual — thủ công</option>
+        </select>
+
+        <div id="autoOptions" class="auto-options">
+          <label class="field-label" for="autoStrategy">Tự động theo</label>
+          <select id="autoStrategy">
+            <option value="system">Theme hệ thống / Edge</option>
+            <option value="schedule">Khung giờ</option>
+          </select>
+          <div id="scheduleOptions" class="schedule-options">
+            <label>
+              <span>Bắt đầu</span>
+              <input id="scheduleStart" type="time" value="18:00">
+            </label>
+            <label>
+              <span>Kết thúc</span>
+              <input id="scheduleEnd" type="time" value="06:00">
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section class="site-actions">
+        <button id="toggleSite" class="button button-primary" type="button" disabled>
+          Bật Dark Mode cho trang này
+        </button>
+        <button id="forceSite" class="button button-secondary" type="button" disabled>
+          Ép chạy (Force Dark): Tắt
+        </button>
+        <button id="resetSite" class="button button-text" type="button" hidden>
+          Dùng lại cài đặt chung
+        </button>
+        <button id="runTests" class="button button-secondary" type="button">
+          Kiểm thử website
+        </button>
+      </section>
+
+      <p id="message" class="message" role="status"></p>
+      <footer>Ghi đè được lưu riêng theo hostname.</footer>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

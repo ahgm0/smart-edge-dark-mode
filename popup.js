@@ -1,0 +1,248 @@
+const elements = {
+  hostname: document.getElementById("hostname"),
+  version: document.getElementById("version"),
+  status: document.getElementById("status"),
+  mode: document.getElementById("mode"),
+  autoOptions: document.getElementById("autoOptions"),
+  autoStrategy: document.getElementById("autoStrategy"),
+  scheduleOptions: document.getElementById("scheduleOptions"),
+  scheduleStart: document.getElementById("scheduleStart"),
+  scheduleEnd: document.getElementById("scheduleEnd"),
+  toggleSite: document.getElementById("toggleSite"),
+  forceSite: document.getElementById("forceSite"),
+  resetSite: document.getElementById("resetSite"),
+  runTests: document.getElementById("runTests"),
+  message: document.getElementById("message")
+};
+
+elements.version.textContent = chrome.runtime.getManifest().version;
+
+let activeTab = null;
+let hostname = "";
+let settings = null;
+let siteStatus = null;
+
+function sendRuntimeMessage(message) {
+  return new Promise((resolve, reject) => {
+    chrome.runtime.sendMessage(message, response => {
+      if (chrome.runtime.lastError) {
+        reject(new Error(chrome.runtime.lastError.message));
+        return;
+      }
+      if (!response || !response.ok) {
+        reject(new Error(response && response.error ? response.error : "Không nhận được phản hồi từ extension."));
+        return;
+      }
+      resolve(response);
+    });
+  });
+}
+
+function sendTabMessage(message) {
+  return new Promise((resolve, reject) => {
+    if (!activeTab || typeof activeTab.id !== "number") {
+      reject(new Error("Không tìm thấy tab hiện tại."));
+      return;
+    }
+    chrome.tabs.sendMessage(activeTab.id, message, { frameId: 0 }, response => {
+      if (chrome.runtime.lastError) {
+        reject(new Error("Trang này không hỗ trợ content script của extension."));
+        return;
+      }
+      if (!response || !response.ok) {
+        reject(new Error("Không thể đọc trạng thái trang hiện tại."));
+        return;
+      }
+      resolve(response);
+    });
+  });
+}
+
+function showMessage(text) {
+  elements.message.textContent = text || "";
+}
+
+function refreshOptions() {
+  const isAuto = elements.mode.value === "auto";
+  elements.autoOptions.hidden = !isAuto;
+  elements.scheduleOptions.classList.toggle(
+    "visible",
+    isAuto && elements.autoStrategy.value === "schedule"
+  );
+}
+
+function renderStatus(status) {
+  siteStatus = status;
+  elements.status.classList.remove("is-on", "is-skipped");
+
+  if (status.applied) {
+    elements.status.textContent = "Đang bật Dark Mode";
+    elements.status.classList.add("is-on");
+  } else if (status.skipped) {
+    elements.status.textContent = "Tự bỏ qua (Trang đã có Dark Mode)";
+    elements.status.classList.add("is-skipped");
+  } else {
+    elements.status.textContent = "Đang tắt";
+  }
+
+  elements.toggleSite.textContent = status.enabled
+    ? "Tắt Dark Mode riêng cho trang này"
+    : "Bật Dark Mode riêng cho trang này";
+  elements.forceSite.textContent = status.forced
+    ? "Ép chạy (Force Dark): Bật"
+    : "Ép chạy (Force Dark): Tắt";
+
+  const override = settings && settings.overrides[hostname];
+  elements.resetSite.hidden = !override;
+}
+
+function renderSettings() {
+  elements.mode.value = settings.mode;
+  elements.autoStrategy.value = settings.autoStrategy;
+  elements.scheduleStart.value = settings.scheduleStart;
+  elements.scheduleEnd.value = settings.scheduleEnd;
+  refreshOptions();
+}
+
+async function saveSettings() {
+  try {
+    const response = await sendRuntimeMessage({
+      type: "SEDM_SAVE_SETTINGS",
+      settings
+    });
+    settings = response.settings;
+    renderSettings();
+    const tabResponse = await sendTabMessage({
+      type: "SEDM_UPDATE_SETTINGS",
+      settings
+    });
+    renderStatus(tabResponse.status);
+    showMessage("");
+  } catch (error) {
+    showMessage(error.message);
+  }
+}
+
+async function updatePageOverride(update) {
+  if (!hostname || !settings) {
+    return;
+  }
+  const overrides = { ...settings.overrides };
+  const current = { ...(overrides[hostname] || {}) };
+  update(current);
+  if (Object.keys(current).length === 0) {
+    delete overrides[hostname];
+  } else {
+    overrides[hostname] = current;
+  }
+  settings = { ...settings, overrides };
+  await saveSettings();
+}
+
+async function initialize() {
+  try {
+    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+    activeTab = tabs[0] || null;
+
+    let pageUrl;
+    try {
+      pageUrl = new URL(activeTab && activeTab.url ? activeTab.url : "");
+    } catch {
+      pageUrl = null;
+    }
+    if (!pageUrl || !["http:", "https:"].includes(pageUrl.protocol) || !pageUrl.hostname) {
+      elements.hostname.textContent = "Trang này không được hỗ trợ";
+      elements.status.textContent = "Extension chỉ hoạt động trên trang web HTTP(S).";
+      elements.mode.disabled = true;
+      elements.autoStrategy.disabled = true;
+      return;
+    }
+
+    hostname = pageUrl.hostname;
+    elements.hostname.textContent = hostname;
+    elements.toggleSite.disabled = false;
+    elements.forceSite.disabled = false;
+
+    const response = await sendRuntimeMessage({ type: "SEDM_GET_SETTINGS" });
+    settings = response.settings;
+    renderSettings();
+
+    const tabResponse = await sendTabMessage({ type: "SEDM_GET_STATUS" });
+    renderStatus(tabResponse.status);
+  } catch (error) {
+    showMessage(error.message);
+  }
+}
+
+elements.mode.addEventListener("change", () => {
+  if (settings) {
+    settings.mode = elements.mode.value;
+    refreshOptions();
+    void saveSettings();
+  }
+});
+
+elements.autoStrategy.addEventListener("change", () => {
+  if (settings) {
+    settings.autoStrategy = elements.autoStrategy.value;
+    refreshOptions();
+    void saveSettings();
+  }
+});
+
+elements.scheduleStart.addEventListener("change", () => {
+  if (settings) {
+    settings.scheduleStart = elements.scheduleStart.value || "18:00";
+    void saveSettings();
+  }
+});
+
+elements.scheduleEnd.addEventListener("change", () => {
+  if (settings) {
+    settings.scheduleEnd = elements.scheduleEnd.value || "06:00";
+    void saveSettings();
+  }
+});
+
+elements.toggleSite.addEventListener("click", () => {
+  if (!siteStatus) {
+    return;
+  }
+  void updatePageOverride(override => {
+    override.enabled = !siteStatus.enabled;
+    if (!override.enabled) {
+      override.forceDark = false;
+    }
+  });
+});
+
+elements.forceSite.addEventListener("click", () => {
+  if (!siteStatus) {
+    return;
+  }
+  void updatePageOverride(override => {
+    override.forceDark = !siteStatus.forced;
+    if (override.forceDark) {
+      override.enabled = true;
+    }
+  });
+});
+
+elements.resetSite.addEventListener("click", () => {
+  if (settings && hostname) {
+    const overrides = { ...settings.overrides };
+    delete overrides[hostname];
+    settings = { ...settings, overrides };
+    void saveSettings();
+  }
+});
+
+elements.runTests.addEventListener("click", () => {
+  chrome.tabs.create({ url: chrome.runtime.getURL("tests/runner.html") }, () => {
+    if (chrome.runtime.lastError) {
+      showMessage(chrome.runtime.lastError.message);
+    }
+  });
+});
+
+void initialize();

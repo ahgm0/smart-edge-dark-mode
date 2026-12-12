@@ -1,0 +1,32 @@
+html[data-smart-edge-dark-mode="on"] {
+  filter: invert(1) hue-rotate(180deg) !important;
+  background-color: #fff !important;
+}
+
+html[data-smart-edge-dark-mode="on"] img,
+html[data-smart-edge-dark-mode="on"] video,
+html[data-smart-edge-dark-mode="on"] picture,
+html[data-smart-edge-dark-mode="on"] canvas,
+html[data-smart-edge-dark-mode="on"] svg,
+html[data-smart-edge-dark-mode="on"] iframe,
+html[data-smart-edge-dark-mode="on"] [style*="background-image"] {
+  filter: invert(1) hue-rotate(180deg) !important;
+}
+
+html[data-smart-edge-dark-mode="on"] [data-sedm-preserve="on"] {
+  filter: invert(1) hue-rotate(180deg) !important;
+}
+
+html[data-smart-edge-dark-mode="on"] [data-sedm-preserve="on"] img,
+html[data-smart-edge-dark-mode="on"] [data-sedm-preserve="on"] video,
+html[data-smart-edge-dark-mode="on"] [data-sedm-preserve="on"] picture,
+html[data-smart-edge-dark-mode="on"] [data-sedm-preserve="on"] canvas,
+html[data-smart-edge-dark-mode="on"] [data-sedm-preserve="on"] svg,
+html[data-smart-edge-dark-mode="on"] [data-sedm-preserve="on"] iframe,
+html[data-smart-edge-dark-mode="on"] [data-sedm-preserve="on"] [style*="background-image"] {
+  filter: none !important;
+}
+
+html[data-smart-edge-dark-mode="on"] [data-sedm-border="on"] {
+  border-color: #bfc3ca !important;
+}

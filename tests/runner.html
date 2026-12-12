@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Smart Edge Dark Mode — Kiểm thử website</title>
+    <link rel="stylesheet" href="runner.css">
+  </head>
+  <body>
+    <main class="panel">
+      <header class="page-header">
+        <div>
+          <p class="eyebrow">SMART EDGE DARK MODE</p>
+          <h1>Kiểm thử website</h1>
+          <p class="intro">Đối chiếu trạng thái thực tế của extension trên các trang sáng, trang có native dark mode và trang có giao diện pha trộn.</p>
+        </div>
+        <button id="run" type="button">Chạy kiểm thử</button>
+      </header>
+
+      <aside class="notice">
+        <strong>Lưu ý trước khi chạy</strong>
+        <p>Đặt GitHub, YouTube và Reddit sang dark mode trước. Bài test áp dụng cấu hình tạm theo từng tab, không lưu override; các tab kiểm thử sẽ tự đóng sau khi đọc kết quả.</p>
+      </aside>
+
+      <div class="summary" id="summary" role="status">Đang tải danh sách kiểm thử...</div>
+      <section id="results" class="results" aria-live="polite"></section>
+      <footer>Kiểm tra lỗi nhận diện không đồng nghĩa xác nhận mọi chi tiết giao diện trên mọi website.</footer>
+    </main>
+    <script src="runner.js"></script>
+  </body>
+</html>

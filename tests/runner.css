@@ -1,0 +1,166 @@
+:root {
+  color-scheme: dark;
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: #10111a;
+  color: #f3f2f8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 620px;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 10% 0%, rgba(124, 92, 255, 0.16), transparent 42%),
+    #10111a;
+}
+
+.panel {
+  width: min(940px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 38px 0;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  color: #a99af3;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.intro {
+  max-width: 650px;
+  margin: 10px 0 0;
+  color: #b4b1c2;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+button {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 9px;
+  background: #7658f5;
+  color: white;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.notice {
+  margin: 24px 0 17px;
+  padding: 14px 16px;
+  border: 1px solid #403958;
+  border-radius: 10px;
+  background: #211b32;
+  color: #e5dcff;
+  font-size: 12px;
+}
+
+.notice p {
+  margin: 6px 0 0;
+  color: #bcb3d3;
+  line-height: 1.5;
+}
+
+.summary {
+  min-height: 24px;
+  margin: 17px 0 10px;
+  color: #c9c7d3;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.results {
+  display: grid;
+  gap: 10px;
+}
+
+.result {
+  padding: 14px 16px;
+  border: 1px solid #2c2b38;
+  border-radius: 10px;
+  background: rgba(25, 25, 37, 0.88);
+}
+
+.result.pass {
+  border-color: #28523f;
+}
+
+.result.fail {
+  border-color: #633b3b;
+}
+
+.result-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.result-top strong {
+  font-size: 13px;
+}
+
+.badge {
+  padding: 3px 7px;
+  border-radius: 99px;
+  background: #343241;
+  color: #cbc8d8;
+  font-size: 10px;
+}
+
+.pass .badge {
+  background: #183c2b;
+  color: #92e3b1;
+}
+
+.fail .badge {
+  background: #482828;
+  color: #ffaaaa;
+}
+
+.result p {
+  margin: 8px 0 0;
+  color: #aaa8b8;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.result a {
+  color: #b8aaff;
+  text-decoration: none;
+}
+
+.result a:hover {
+  text-decoration: underline;
+}
+
+footer {
+  margin-top: 20px;
+  color: #777587;
+  font-size: 11px;
+}
