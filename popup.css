@@ -157,6 +157,41 @@ input[type="time"]:focus {
   margin-top: 18px;
 }
 
+.update-section {
+  display: grid;
+  gap: 7px;
+  margin-top: 17px;
+  padding: 11px 12px;
+  border: 1px solid #2a2936;
+  border-radius: 10px;
+  background: rgba(25, 25, 37, 0.72);
+}
+
+.update-section h2 {
+  margin: 0;
+  color: #c9c7d3;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.update-status,
+.update-checked-at {
+  margin: 0;
+  color: #aaa8b8;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.update-checked-at {
+  color: #777587;
+}
+
+.update-link {
+  min-height: 20px;
+  text-align: left;
+  text-decoration: none;
+}
+
 .button {
   min-height: 37px;
   padding: 0 12px;

@@ -1,5 +1,9 @@
 const SETTINGS_KEY = "smartEdgeDarkModeSettings";
 const STORAGE_AREA_KEY = "smartEdgeDarkModeStorageArea";
+const UPDATE_STATUS_KEY = "smartEdgeDarkModeUpdateStatus";
+const UPDATE_CHECK_ALARM = "smartEdgeDarkModeUpdateCheck";
+const UPDATE_CHECK_INTERVAL_MINUTES = 24 * 60;
+const RELEASE_API_URL = "https://api.github.com/repos/ahgm0/smart-edge-dark-mode/releases/latest";
 const DEFAULT_SETTINGS = {
   mode: "auto",
   autoStrategy: "system",
@@ -135,11 +139,162 @@ function setBadge(tabId, enabled) {
   ]).catch(error => logTabApiError("update the badge", tabId, error));
 }
 
+function parseUpdateVersion(value) {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const normalized = value.replace(/^v/i, "");
+  if (!/^\d+(?:\.\d+){1,3}$/.test(normalized)) {
+    return null;
+  }
+
+  const parts = normalized.split(".").map(Number);
+  return parts.every(Number.isSafeInteger) ? parts : null;
+}
+
+function compareUpdateVersions(left, right) {
+  const length = Math.max(left.length, right.length);
+  for (let index = 0; index < length; index += 1) {
+    const difference = (left[index] || 0) - (right[index] || 0);
+    if (difference !== 0) {
+      return difference;
+    }
+  }
+  return 0;
+}
+
+async function fetchLatestRelease(checkedAt) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  let response;
+
+  try {
+    response = await fetch(RELEASE_API_URL, {
+      headers: { Accept: "application/vnd.github+json" },
+      cache: "no-store",
+      signal: controller.signal
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  if (response.status === 404) {
+    return {
+      status: "unavailable",
+      currentVersion: chrome.runtime.getManifest().version,
+      checkedAt
+    };
+  }
+  if (!response.ok) {
+    throw new Error(`GitHub Releases returned HTTP ${response.status}.`);
+  }
+
+  const release = await response.json();
+  const latestParts = parseUpdateVersion(release && release.tag_name);
+  const currentVersion = chrome.runtime.getManifest().version;
+  const currentParts = parseUpdateVersion(currentVersion);
+  if (!latestParts || !currentParts) {
+    throw new Error("The current or published extension version is invalid.");
+  }
+
+  const tag = release.tag_name;
+  const latestVersion = tag.replace(/^v/i, "");
+  return {
+    status: compareUpdateVersions(latestParts, currentParts) > 0 ? "available" : "current",
+    currentVersion,
+    latestVersion,
+    releaseUrl: `https://github.com/ahgm0/smart-edge-dark-mode/releases/tag/${encodeURIComponent(tag)}`,
+    publishedAt: typeof release.published_at === "string" && Number.isFinite(Date.parse(release.published_at))
+      ? release.published_at
+      : null,
+    checkedAt
+  };
+}
+
+async function performUpdateCheck() {
+  const checkedAt = new Date().toISOString();
+  let updateStatus;
+
+  try {
+    updateStatus = await fetchLatestRelease(checkedAt);
+  } catch (error) {
+    try {
+      await chrome.storage.local.set({
+        [UPDATE_STATUS_KEY]: {
+          status: "error",
+          currentVersion: chrome.runtime.getManifest().version,
+          checkedAt
+        }
+      });
+    } catch (storageError) {
+      console.error("Smart Edge Dark Mode could not save update-check status:", storageError);
+    }
+    throw error;
+  }
+
+  await chrome.storage.local.set({ [UPDATE_STATUS_KEY]: updateStatus });
+  return updateStatus;
+}
+
+let updateCheckPromise = null;
+function checkForUpdates() {
+  if (!updateCheckPromise) {
+    updateCheckPromise = performUpdateCheck()
+      .finally(() => {
+        updateCheckPromise = null;
+      });
+  }
+  return updateCheckPromise;
+}
+
+async function scheduleUpdateCheck() {
+  await chrome.alarms.create(UPDATE_CHECK_ALARM, {
+    delayInMinutes: UPDATE_CHECK_INTERVAL_MINUTES,
+    periodInMinutes: UPDATE_CHECK_INTERVAL_MINUTES
+  });
+}
+
+async function checkForUpdatesIfStale() {
+  const stored = await chrome.storage.local.get(UPDATE_STATUS_KEY);
+  const updateStatus = stored[UPDATE_STATUS_KEY];
+  const currentVersion = chrome.runtime.getManifest().version;
+  const checkedAt = updateStatus && Date.parse(updateStatus.checkedAt);
+  const age = Date.now() - checkedAt;
+  if (!updateStatus
+    || updateStatus.currentVersion !== currentVersion
+    || !Number.isFinite(checkedAt)
+    || age < 0
+    || age >= UPDATE_CHECK_INTERVAL_MINUTES * 60 * 1000) {
+    return checkForUpdates();
+  }
+  return updateStatus;
+}
+
+function logAutomaticUpdateCheckError(error) {
+  console.error("Smart Edge Dark Mode could not check for updates:", error);
+}
+
 chrome.runtime.onInstalled.addListener(async () => {
+  void scheduleUpdateCheck().catch(logAutomaticUpdateCheckError);
+  void checkForUpdates().catch(logAutomaticUpdateCheckError);
+
   const stored = await readSettings();
   const current = await (await getStorageArea()).get(SETTINGS_KEY);
   if (!current[SETTINGS_KEY]) {
     await writeSettings({ ...DEFAULT_SETTINGS, overrides: stored.overrides });
+  }
+});
+
+chrome.runtime.onStartup.addListener(() => {
+  void scheduleUpdateCheck()
+    .then(checkForUpdatesIfStale)
+    .catch(logAutomaticUpdateCheckError);
+});
+
+chrome.alarms.onAlarm.addListener(alarm => {
+  if (alarm.name === UPDATE_CHECK_ALARM) {
+    void checkForUpdates().catch(logAutomaticUpdateCheckError);
   }
 });
 
@@ -159,6 +314,30 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     writeSettings(message.settings)
       .then(settings => sendResponse({ ok: true, settings }))
       .catch(error => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+
+  if (message.type === "SEDM_GET_UPDATE_STATUS") {
+    checkForUpdatesIfStale()
+      .then(updateStatus => sendResponse({
+        ok: true,
+        updateStatus,
+        currentVersion: chrome.runtime.getManifest().version
+      }))
+      .catch(error => {
+        console.error("Smart Edge Dark Mode could not load update-check status:", error);
+        sendResponse({ ok: false, error: "Không thể tải trạng thái cập nhật." });
+      });
+    return true;
+  }
+
+  if (message.type === "SEDM_CHECK_FOR_UPDATES") {
+    checkForUpdates()
+      .then(updateStatus => sendResponse({ ok: true, updateStatus }))
+      .catch(error => {
+        console.error("Smart Edge Dark Mode could not check for updates:", error);
+        sendResponse({ ok: false, error: "Không thể kiểm tra cập nhật. Hãy thử lại sau." });
+      });
     return true;
   }
 

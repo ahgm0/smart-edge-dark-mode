@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.0] - 2026-12-13
+
+### Added
+
+- Check GitHub Releases for stable updates on installation, browser startup, and every 24 hours; show the result and a release link in the popup.
+- Add a manual update check and document the unpacked-extension reload process.
+- Bump the extension version for the update-check feature.
+
 ## [1.0.3] - 2026-12-13
 
 ### Added

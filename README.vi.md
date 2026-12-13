@@ -4,7 +4,8 @@
 
 Extension Microsoft Edge gọn nhẹ, sử dụng Manifest V3. Extension làm tối các website sáng, đồng thời cố gắng giữ nguyên dark mode có sẵn, màu nhấn, media và độ rõ của đường viền.
 
-**Phiên bản hiện tại:** `1.0.3`  
+**Phiên bản hiện tại:** `1.1.0`
+
 **Thư viện phụ thuộc:** Không có
 
 ## Tính năng
@@ -17,6 +18,7 @@ Extension Microsoft Edge gọn nhẹ, sử dụng Manifest V3. Extension làm t�
 - **Bảo toàn media:** Hoàn nguyên màu cho ảnh, video, SVG, canvas, iframe và phần tử có ảnh nền inline.
 - **Hỗ trợ SPA:** Theo dõi thay đổi DOM liên quan theme và gỡ hiệu ứng extension khi website chuyển sang dark mode riêng.
 - **Đồng bộ và dự phòng:** Lưu trong `chrome.storage.sync`, chuyển sang `chrome.storage.local` nếu sync không khả dụng.
+- **Kiểm tra cập nhật:** Kiểm tra GitHub Release stable khi cài/cập nhật extension, khi mở trình duyệt và mỗi ngày. Popup hiển thị trạng thái và liên kết tới bản phát hành; extension dạng unpacked vẫn cần người dùng tải và nạp lại thủ công.
 - **Kiểm thử website tự động:** Mở **Kiểm thử website** từ popup để kiểm tra trang sáng, trang có native dark mode và trang giao diện pha trộn. Cấu hình kiểm thử tạm thời theo từng tab, không được lưu lại.
 
 ## Cài đặt vào Microsoft Edge
@@ -29,7 +31,7 @@ Extension Microsoft Edge gọn nhẹ, sử dụng Manifest V3. Extension làm t�
 6. Pin **Smart Edge Dark Mode** từ menu Extensions.
 7. Mở website HTTP(S), chọn popup extension, rồi cấu hình Auto hoặc Manual cho hostname hiện tại.
 
-Sau khi cập nhật mã nguồn, quay lại `edge://extensions/`, bấm **Reload** ở extension và tải lại website.
+Extension kiểm tra GitHub Releases stable của repository này và hiển thị trạng thái trong popup. Để cập nhật bản unpacked, tải và giải nén bản phát hành mới, chép các tệp vào thư mục đang được Edge nạp, bấm **Reload** ở extension tại `edge://extensions/` rồi tải lại website. Bản cài qua Edge Add-ons sẽ được Edge tự cập nhật.
 
 ## Kiểm thử extension
 
@@ -58,6 +60,7 @@ Kết quả native dark phụ thuộc theme hiện tại, cookie và trạng th�
 ## Quyền riêng tư và permissions
 
 - Extension không dùng analytics hoặc máy chủ riêng. Extension đọc dấu hiệu theme trong trang và điều chỉnh giao diện cục bộ.
+- Kiểm tra cập nhật chỉ kết nối tới GitHub Releases API công khai của repository này. Extension không gửi URL đã truy cập, hostname, cài đặt hay dữ liệu duyệt web khác; extension không tự tải hoặc cài mã cập nhật.
 - Cài đặt (chế độ, lịch và ghi đè hostname) được lưu bằng extension storage của Edge/Chrome: ưu tiên sync storage, dùng local storage nếu sync không khả dụng.
 - Runner tự động mở các website công khai trong danh sách ở tab nền. Cấu hình kiểm thử tạm thời theo tab không được ghi vào extension storage.
 - Extension cần quyền truy cập mọi URL website để content script hoạt động trên nhiều trang. Các trang nội bộ của trình duyệt và trang được bảo vệ không thể bị sửa đổi.
@@ -80,8 +83,11 @@ smart-edge-dark-mode/
     ├── runner.html
     ├── runner.css
     ├── runner.js
-    └── sites.json
+    ├── sites.json
+    └── update-check.test.js
 ```
+
+Chạy kiểm thử cập nhật bằng lệnh `node --test tests/update-check.test.js`.
 
 ## Giới hạn
 

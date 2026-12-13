@@ -64,6 +64,24 @@
         </button>
       </section>
 
+      <section class="update-section" aria-labelledby="updateHeading">
+        <h2 id="updateHeading">Cập nhật extension</h2>
+        <p id="updateStatus" class="update-status" role="status">Đang kiểm tra cập nhật...</p>
+        <p id="updatePublishedAt" class="update-checked-at" hidden></p>
+        <p id="updateCheckedAt" class="update-checked-at"></p>
+        <button id="checkUpdates" class="button button-secondary" type="button">
+          Kiểm tra ngay
+        </button>
+        <a
+          id="updateLink"
+          class="button button-text update-link"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          hidden
+        >Xem bản cập nhật trên GitHub</a>
+      </section>
+
       <p id="message" class="message" role="status"></p>
       <footer>Ghi đè được lưu riêng theo hostname.</footer>
     </main>

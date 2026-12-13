@@ -4,7 +4,8 @@
 
 A lightweight Microsoft Edge extension built with Manifest V3. It darkens bright websites while trying to preserve native dark themes, colorful UI, media, and readable borders.
 
-**Current version:** `1.0.3`  
+**Current version:** `1.1.0`
+
 **Dependencies:** None
 
 ## Features
@@ -17,6 +18,7 @@ A lightweight Microsoft Edge extension built with Manifest V3. It darkens bright
 - **Media protection:** Restore the original colors of images, video, SVG, canvas, iframes, and inline background images.
 - **SPA support:** Watch theme-related DOM changes and remove the extension effect when a site switches to its own dark theme.
 - **Sync and fallback:** Store settings in `chrome.storage.sync`, falling back to `chrome.storage.local` if sync storage is unavailable.
+- **Update checks:** Check the latest stable GitHub Release on installation, browser startup, and daily. The popup shows whether an update is available and links to the release; unpacked extensions still require a manual download and reload.
 - **Automated live-site checks:** Open the popup's **Kiểm thử website** page to check light sites, native-dark-capable sites, and mixed-theme pages. Temporary test overrides are applied per tab and are not saved.
 
 ## Install in Microsoft Edge
@@ -29,7 +31,7 @@ A lightweight Microsoft Edge extension built with Manifest V3. It darkens bright
 6. Pin **Smart Edge Dark Mode** from the Extensions menu.
 7. Open an HTTP(S) website and select the extension popup to choose Auto or Manual and configure the current hostname.
 
-After updating the source, return to `edge://extensions/`, select **Reload** on the extension, and refresh the website.
+The extension checks for stable releases from this GitHub repository and shows update status in its popup. To update an unpacked installation, download and extract the newer release, copy its files into the folder currently loaded by Edge, select **Reload** for the extension at `edge://extensions/`, and refresh the website. Extensions installed through Edge Add-ons are updated by Edge.
 
 ## Test the extension
 
@@ -58,6 +60,7 @@ Native-dark results depend on the site's current theme, cookies, and sign-in sta
 ## Privacy and permissions
 
 - The extension has no analytics or extension-operated server. It reads page theme signals and adjusts the page locally.
+- Update checks contact the public GitHub Releases API for this repository only. They do not send visited URLs, hostnames, settings, or other browsing data. The extension does not download or install code automatically.
 - Settings (mode, schedule, and hostname overrides) are stored with Edge/Chrome extension storage: sync storage when available, otherwise local storage.
 - The automated runner opens the listed public sites in background tabs. Its temporary per-tab test settings are not written to extension storage.
 - The extension requests access to all website URLs so its content script can work across sites. Browser-internal and other protected pages cannot be modified.
@@ -80,8 +83,11 @@ smart-edge-dark-mode/
     ├── runner.html
     ├── runner.css
     ├── runner.js
-    └── sites.json
+    ├── sites.json
+    └── update-check.test.js
 ```
+
+Run the update-check tests with `node --test tests/update-check.test.js`.
 
 ## Limitations
 

@@ -12,6 +12,11 @@ const elements = {
   forceSite: document.getElementById("forceSite"),
   resetSite: document.getElementById("resetSite"),
   runTests: document.getElementById("runTests"),
+  updateStatus: document.getElementById("updateStatus"),
+  updatePublishedAt: document.getElementById("updatePublishedAt"),
+  updateCheckedAt: document.getElementById("updateCheckedAt"),
+  checkUpdates: document.getElementById("checkUpdates"),
+  updateLink: document.getElementById("updateLink"),
   message: document.getElementById("message")
 };
 
@@ -102,6 +107,83 @@ function renderSettings() {
   elements.scheduleStart.value = settings.scheduleStart;
   elements.scheduleEnd.value = settings.scheduleEnd;
   refreshOptions();
+}
+
+function renderUpdateStatus(updateStatus, currentVersion = elements.version.textContent) {
+  elements.updateLink.hidden = true;
+  elements.updatePublishedAt.hidden = true;
+  elements.updatePublishedAt.textContent = "";
+  elements.updateCheckedAt.textContent = "";
+
+  if (!updateStatus) {
+    elements.updateStatus.textContent = "Chưa có dữ liệu kiểm tra cập nhật.";
+    return;
+  }
+
+  if (updateStatus.status === "available") {
+    elements.updateStatus.textContent =
+      `Có phiên bản ${updateStatus.latestVersion} (hiện tại ${currentVersion}).`;
+    try {
+      const releaseUrl = new URL(updateStatus.releaseUrl);
+      if (releaseUrl.protocol === "https:"
+        && releaseUrl.hostname === "github.com"
+        && releaseUrl.pathname.startsWith("/ahgm0/smart-edge-dark-mode/releases/tag/")) {
+        elements.updateLink.href = releaseUrl.href;
+        elements.updateLink.hidden = false;
+      }
+    } catch {
+      elements.updateStatus.textContent = "Có phiên bản mới nhưng liên kết phát hành không hợp lệ.";
+    }
+  } else if (updateStatus.status === "current") {
+    elements.updateStatus.textContent = `Đang dùng phiên bản mới nhất (${currentVersion}).`;
+  } else if (updateStatus.status === "unavailable") {
+    elements.updateStatus.textContent = "Chưa có bản phát hành stable trên GitHub.";
+  } else if (updateStatus.status === "error") {
+    elements.updateStatus.textContent = "Không kiểm tra được cập nhật. Hãy thử lại sau.";
+  } else {
+    elements.updateStatus.textContent = "Chưa có dữ liệu kiểm tra cập nhật.";
+  }
+
+  if (updateStatus.checkedAt) {
+    const checkedAt = new Date(updateStatus.checkedAt);
+    if (Number.isFinite(checkedAt.getTime())) {
+      elements.updateCheckedAt.textContent =
+        `Kiểm tra lần cuối: ${checkedAt.toLocaleString()}`;
+    }
+  }
+
+  if (updateStatus.status === "available" && updateStatus.publishedAt) {
+    const publishedAt = new Date(updateStatus.publishedAt);
+    if (Number.isFinite(publishedAt.getTime())) {
+      elements.updatePublishedAt.textContent =
+        `Ngày phát hành: ${publishedAt.toLocaleDateString()}`;
+      elements.updatePublishedAt.hidden = false;
+    }
+  }
+}
+
+async function initializeUpdateStatus() {
+  try {
+    const response = await sendRuntimeMessage({ type: "SEDM_GET_UPDATE_STATUS" });
+    renderUpdateStatus(response.updateStatus, response.currentVersion);
+  } catch {
+    renderUpdateStatus({ status: "error" });
+  }
+}
+
+async function checkForUpdatesNow() {
+  elements.checkUpdates.disabled = true;
+  elements.updateStatus.textContent = "Đang kiểm tra cập nhật...";
+  elements.updateLink.hidden = true;
+  try {
+    const response = await sendRuntimeMessage({ type: "SEDM_CHECK_FOR_UPDATES" });
+    renderUpdateStatus(response.updateStatus, response.currentVersion || elements.version.textContent);
+  } catch (error) {
+    renderUpdateStatus({ status: "error", checkedAt: new Date().toISOString() });
+    elements.updateStatus.textContent = error.message;
+  } finally {
+    elements.checkUpdates.disabled = false;
+  }
 }
 
 async function saveSettings() {
@@ -245,4 +327,9 @@ elements.runTests.addEventListener("click", () => {
   });
 });
 
+elements.checkUpdates.addEventListener("click", () => {
+  void checkForUpdatesNow();
+});
+
+void initializeUpdateStatus();
 void initialize();
