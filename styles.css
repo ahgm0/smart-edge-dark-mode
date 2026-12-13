@@ -55,6 +55,8 @@ h1, h2, h3, p { margin-top: 0; }
 .text-link { display: inline-flex; align-items: center; gap: 8px; color: #d1c4ff; font-size: 13px; font-weight: 600; }
 .text-link:hover { color: #eee8ff; }
 .release-status { min-height: 14px; margin: 9px 0 0; color: #828391; font-size: 11px; }
+.release-download[aria-disabled="true"] { cursor: wait; opacity: .65; }
+.release-fallback { margin-left: 4px; color: #d1c4ff; text-decoration: underline; text-underline-offset: 2px; }
 .hero-note { display: flex; align-items: center; gap: 9px; margin-top: 32px; color: #828391; font-size: 11px; }
 .edge-icon { display: grid; width: 17px; height: 17px; place-items: center; border-radius: 50%; background: linear-gradient(140deg,#53d5bd,#258cd5 52%,#6246ce); color: white; font-family: Georgia,serif; font-size: 13px; font-weight: 700; }
 

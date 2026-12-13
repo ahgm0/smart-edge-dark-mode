@@ -28,9 +28,10 @@ const translations = {
     privacyPointThree: "Open source code", closingLabel: "A SMALL CHANGE TO YOUR EVERYDAY",
     closingTitle: 'Give your eyes a <span class="serif-accent">softer place</span> to land.',
     closingCta: "Get Smart Edge Dark Mode", closingFoot: "Free to use · Built for Microsoft Edge · No account needed",
-    footerText: "A calmer web, one page at a time.", footerGitHub: "GitHub", footerVersion: "Website version 1.2.0",
+    footerText: "A calmer web, one page at a time.", footerGitHub: "GitHub", footerVersion: "Website version 1.2.1",
     releaseChecking: "Checking the latest stable release…", releaseAvailable: "Latest stable release: {version}",
-    releaseCheckFailed: "Couldn't check the latest release. The button will open GitHub Releases."
+    releaseCheckFailed: "Couldn't check the latest release. Try again later or ",
+    releaseFallbackLink: "open GitHub Releases"
   },
   vi: {
     skip: "Chuyển đến nội dung", navFeatures: "Tính năng", navHow: "Cách hoạt động", navPrivacy: "Quyền riêng tư", navGithub: "GitHub",
@@ -61,9 +62,10 @@ const translations = {
     privacyPointThree: "Mã nguồn mở", closingLabel: "MỘT THAY ĐỔI NHỎ MỖI NGÀY",
     closingTitle: 'Cho đôi mắt một <span class="serif-accent">không gian dịu hơn.</span>',
     closingCta: "Tải Smart Edge Dark Mode", closingFoot: "Miễn phí · Dành cho Microsoft Edge · Không cần tài khoản",
-    footerText: "Lướt web dịu mắt hơn, từng trang một.", footerGitHub: "GitHub", footerVersion: "Phiên bản website 1.2.0",
+    footerText: "Lướt web dịu mắt hơn, từng trang một.", footerGitHub: "GitHub", footerVersion: "Phiên bản website 1.2.1",
     releaseChecking: "Đang kiểm tra bản stable mới nhất…", releaseAvailable: "Bản stable mới nhất: {version}",
-    releaseCheckFailed: "Không thể kiểm tra bản mới nhất. Nút tải sẽ mở trang GitHub Releases."
+    releaseCheckFailed: "Không thể kiểm tra bản mới nhất. Hãy thử lại sau hoặc ",
+    releaseFallbackLink: "mở GitHub Releases"
   }
 };
 
@@ -73,16 +75,16 @@ const demoToggle = document.querySelector(".demo-toggle");
 const year = document.querySelector("#year");
 const releaseDownloads = document.querySelectorAll(".release-download");
 const releaseVersions = document.querySelectorAll(".release-version");
-const releaseStatus = document.querySelector(".release-status");
+const releaseStatusMessage = document.querySelector(".release-status-message");
+const releaseFallbackLink = document.querySelector(".release-fallback");
 const latestReleaseUrl = "https://api.github.com/repos/ahgm0/smart-edge-dark-mode/releases/latest";
-const releasePageUrl = "https://github.com/ahgm0/smart-edge-dark-mode/releases/latest";
 let latestReleaseVersion = "";
 let releaseStatusKey = "releaseChecking";
 
 function updateReleaseStatus() {
   const language = document.documentElement.lang;
   const message = translations[language][releaseStatusKey];
-  releaseStatus.textContent = releaseStatusKey === "releaseAvailable"
+  releaseStatusMessage.textContent = releaseStatusKey === "releaseAvailable"
     ? message.replace("{version}", latestReleaseVersion)
     : message;
 }
@@ -105,10 +107,14 @@ function setLanguage(language) {
 }
 
 async function loadLatestRelease() {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+
   try {
     const response = await fetch(latestReleaseUrl, {
       headers: { Accept: "application/vnd.github+json" },
-      cache: "no-store"
+      cache: "no-store",
+      signal: controller.signal
     });
     if (!response.ok) throw new Error(`GitHub Releases API returned ${response.status}`);
 
@@ -120,6 +126,8 @@ async function loadLatestRelease() {
 
     releaseDownloads.forEach((link) => {
       link.href = release.zipball_url;
+      link.removeAttribute("aria-disabled");
+      link.removeAttribute("tabindex");
     });
     latestReleaseVersion = release.tag_name;
     releaseVersions.forEach((element) => {
@@ -129,9 +137,9 @@ async function loadLatestRelease() {
   } catch (error) {
     console.error("Unable to load the latest stable Smart Edge Dark Mode release.", error);
     releaseStatusKey = "releaseCheckFailed";
-    releaseDownloads.forEach((link) => {
-      link.href = releasePageUrl;
-    });
+    releaseFallbackLink.hidden = false;
+  } finally {
+    clearTimeout(timeout);
   }
   updateReleaseStatus();
 }

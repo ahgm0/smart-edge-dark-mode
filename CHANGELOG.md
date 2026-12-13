@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1] - 2026-12-13
+
+### Fixed
+
+- Keep download buttons inactive until the latest stable release archive is ready.
+- Offer a separate GitHub Releases link when the release check fails.
+
 ## [1.2.0] - 2026-12-13
 
 ### Changed
