@@ -1,48 +1,67 @@
 <!doctype html>
-<html lang="vi">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Smart Edge Dark Mode</title>
+    <title data-i18n="popupTitle">Smart Edge Dark Mode</title>
     <link rel="stylesheet" href="popup.css">
   </head>
   <body>
     <main class="panel">
       <header class="header">
         <div class="brand-mark" aria-hidden="true">☾</div>
-        <div>
+        <div class="brand-copy">
           <h1>Smart Edge</h1>
           <p>Dark Mode</p>
         </div>
-        <span id="version" class="version"></span>
+        <div class="header-meta">
+          <span id="version" class="version"></span>
+          <button id="languageToggle" class="language-toggle" type="button" disabled>
+            <svg class="language-flag" data-language-flag="en" viewBox="0 0 30 20" aria-hidden="true" hidden>
+              <rect width="30" height="20" fill="#b22234"/>
+              <path d="M0 1.5h30v1.5H0zm0 3h30V6H0zm0 3h30V9H0zm0 3h30v1.5H0zm0 3h30V16H0zm0 3h30v1.5H0z" fill="#fff"/>
+              <rect width="13" height="10" fill="#3c3b6e"/>
+              <g fill="#fff">
+                <circle cx="2" cy="2" r=".65"/><circle cx="5" cy="2" r=".65"/><circle cx="8" cy="2" r=".65"/><circle cx="11" cy="2" r=".65"/>
+                <circle cx="3.5" cy="4.5" r=".65"/><circle cx="6.5" cy="4.5" r=".65"/><circle cx="9.5" cy="4.5" r=".65"/>
+                <circle cx="2" cy="7" r=".65"/><circle cx="5" cy="7" r=".65"/><circle cx="8" cy="7" r=".65"/><circle cx="11" cy="7" r=".65"/>
+              </g>
+            </svg>
+            <svg class="language-flag" data-language-flag="vi" viewBox="0 0 30 20" aria-hidden="true" hidden>
+              <rect width="30" height="20" fill="#da251d"/>
+              <path d="m15 3.5 1.35 4.15h4.35l-3.52 2.56 1.35 4.15L15 11.8l-3.53 2.56 1.35-4.15L9.3 7.65h4.35z" fill="#ff0"/>
+            </svg>
+            <span id="languageCode">EN</span>
+          </button>
+        </div>
       </header>
 
       <section class="site-card" aria-live="polite">
-        <span class="eyebrow">TRANG HIỆN TẠI</span>
-        <strong id="hostname">Đang tải...</strong>
-        <span id="status" class="status">Đang kiểm tra trang...</span>
+        <span class="eyebrow" data-i18n="currentSite">CURRENT SITE</span>
+        <strong id="hostname" data-i18n="loading">Loading...</strong>
+        <span id="status" class="status" data-i18n="checkingPage">Checking this page...</span>
       </section>
 
       <section class="settings-section">
-        <label class="field-label" for="mode">Chế độ hoạt động</label>
+        <label class="field-label" for="mode" data-i18n="modeLabel">Operating mode</label>
         <select id="mode">
-          <option value="auto">Auto — tự động</option>
-          <option value="manual">Manual — thủ công</option>
+          <option value="auto" data-i18n="autoMode">Auto</option>
+          <option value="manual" data-i18n="manualMode">Manual</option>
         </select>
 
         <div id="autoOptions" class="auto-options">
-          <label class="field-label" for="autoStrategy">Tự động theo</label>
+          <label class="field-label" for="autoStrategy" data-i18n="autoStrategyLabel">Automatic based on</label>
           <select id="autoStrategy">
-            <option value="system">Theme hệ thống / Edge</option>
-            <option value="schedule">Khung giờ</option>
+            <option value="system" data-i18n="systemTheme">System / Edge theme</option>
+            <option value="schedule" data-i18n="schedule">Schedule</option>
           </select>
           <div id="scheduleOptions" class="schedule-options">
             <label>
-              <span>Bắt đầu</span>
+              <span data-i18n="scheduleStart">Start</span>
               <input id="scheduleStart" type="time" value="18:00">
             </label>
             <label>
-              <span>Kết thúc</span>
+              <span data-i18n="scheduleEnd">End</span>
               <input id="scheduleEnd" type="time" value="06:00">
             </label>
           </div>
@@ -50,27 +69,27 @@
       </section>
 
       <section class="site-actions">
-        <button id="toggleSite" class="button button-primary" type="button" disabled>
-          Bật Dark Mode cho trang này
+        <button id="toggleSite" class="button button-primary" type="button" disabled data-i18n="enableSite">
+          Enable Dark Mode for this site
         </button>
-        <button id="forceSite" class="button button-secondary" type="button" disabled>
-          Ép chạy (Force Dark): Tắt
+        <button id="forceSite" class="button button-secondary" type="button" disabled data-i18n="forceDarkOff">
+          Force Dark: Off
         </button>
-        <button id="resetSite" class="button button-text" type="button" hidden>
-          Dùng lại cài đặt chung
+        <button id="resetSite" class="button button-text" type="button" hidden data-i18n="resetSite">
+          Use global settings
         </button>
-        <button id="runTests" class="button button-secondary" type="button">
-          Kiểm thử website
+        <button id="runTests" class="button button-secondary" type="button" data-i18n="runTests">
+          Test websites
         </button>
       </section>
 
       <section class="update-section" aria-labelledby="updateHeading">
-        <h2 id="updateHeading">Cập nhật extension</h2>
-        <p id="updateStatus" class="update-status" role="status">Đang kiểm tra cập nhật...</p>
+        <h2 id="updateHeading" data-i18n="updateHeading">Extension updates</h2>
+        <p id="updateStatus" class="update-status" role="status" data-i18n="updateLoading">Checking for updates...</p>
         <p id="updatePublishedAt" class="update-checked-at" hidden></p>
         <p id="updateCheckedAt" class="update-checked-at"></p>
-        <button id="checkUpdates" class="button button-secondary" type="button">
-          Kiểm tra ngay
+        <button id="checkUpdates" class="button button-secondary" type="button" data-i18n="checkNow">
+          Check now
         </button>
         <a
           id="updateLink"
@@ -79,12 +98,14 @@
           target="_blank"
           rel="noopener noreferrer"
           hidden
-        >Xem bản cập nhật trên GitHub</a>
+          data-i18n="viewRelease"
+        >View release on GitHub</a>
       </section>
 
       <p id="message" class="message" role="status"></p>
-      <footer>Ghi đè được lưu riêng theo hostname.</footer>
+      <footer data-i18n="popupFooter">Overrides are saved per hostname.</footer>
     </main>
+    <script src="localization.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

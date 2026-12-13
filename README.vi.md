@@ -4,7 +4,7 @@
 
 Extension Microsoft Edge gọn nhẹ, sử dụng Manifest V3. Extension làm tối các website sáng, đồng thời cố gắng giữ nguyên dark mode có sẵn, màu nhấn, media và độ rõ của đường viền.
 
-**Phiên bản hiện tại:** `1.1.0`
+**Phiên bản hiện tại:** `1.3.0`
 
 **Thư viện phụ thuộc:** Không có
 
@@ -13,6 +13,8 @@ Extension Microsoft Edge gọn nhẹ, sử dụng Manifest V3. Extension làm t�
 - **Auto:** Theo theme hệ điều hành/Edge hoặc theo khung giờ do người dùng cấu hình.
 - **Manual:** Bật/tắt dark mode theo chính xác hostname đang hiển thị trong popup.
 - **Force Dark:** Bỏ qua nhận diện native dark mode cho hostname khi extension nhận diện nhầm.
+- **Icon dark mode:** Hiển thị biểu tượng cửa sổ trình duyệt nền tối với trăng lưỡi liềm sáng trên thanh công cụ và trang quản lý extension.
+- **Giao diện đa ngôn ngữ:** Mặc định dùng ngôn ngữ giao diện Edge (tiếng Việt hoặc tiếng Anh); dùng nút lá cờ trong popup để đổi ngôn ngữ và lưu lựa chọn.
 - **Bảo vệ theme có sẵn:** Kiểm tra thuộc tính/class theme phổ biến, `color-scheme` và độ sáng nền thực tế của `<html>/<body>`. Nhận diện class theo token để tránh nhầm slug nội dung như `how-to-test-apps-in-dark-mode`.
 - **Xử lý giao diện pha trộn:** Giữ nguyên vùng có nền tối cục bộ hoặc màu bão hòa, làm tối phần sáng và tăng tương phản cho viền trung tính sáng.
 - **Bảo toàn media:** Hoàn nguyên màu cho ảnh, video, SVG, canvas, iframe và phần tử có ảnh nền inline.
@@ -29,7 +31,7 @@ Extension Microsoft Edge gọn nhẹ, sử dụng Manifest V3. Extension làm t�
 4. Chọn **Load unpacked**.
 5. Chọn thư mục dự án `smart-edge-dark-mode` đã giải nén, nơi chứa `manifest.json` (không chọn thư mục con `tests`).
 6. Pin **Smart Edge Dark Mode** từ menu Extensions.
-7. Mở website HTTP(S), chọn popup extension, rồi cấu hình Auto hoặc Manual cho hostname hiện tại.
+7. Mở website HTTP(S), chọn popup extension, rồi cấu hình Auto hoặc Manual cho hostname hiện tại. Giao diện mặc định theo ngôn ngữ Edge; dùng nút lá cờ để chuyển đổi và lưu lựa chọn.
 
 Extension kiểm tra GitHub Releases stable của repository này và hiển thị trạng thái trong popup. Để cập nhật bản unpacked, tải và giải nén bản phát hành mới, chép các tệp vào thư mục đang được Edge nạp, bấm **Reload** ở extension tại `edge://extensions/` rồi tải lại website. Bản cài qua Edge Add-ons sẽ được Edge tự cập nhật.
 
@@ -46,7 +48,7 @@ Kết quả native dark phụ thuộc theme hiện tại, cookie và trạng th�
 
 | Nhóm | Website kiểm thử |
 | --- | --- |
-| Trang sáng đối chứng | [Example Domain](https://example.com/), [NeverSSL](http://neverssl.com/) |
+| Trang sáng đối chứng | [Example Domain](https://example.com/), [W3C](https://www.w3.org/) |
 | Có native dark mode (cần bật theme trên website trước) | [GitHub](https://github.com/), [YouTube](https://www.youtube.com/), [Reddit](https://www.reddit.com/) |
 | Giao diện pha trộn sáng/tối | [Toolesh](https://toolesh.com/scribd-document-downloader/), [BrowserStack](https://www.browserstack.com/guide/how-to-test-apps-in-dark-mode) |
 
@@ -61,6 +63,7 @@ Kết quả native dark phụ thuộc theme hiện tại, cookie và trạng th�
 
 - Extension không dùng analytics hoặc máy chủ riêng. Extension đọc dấu hiệu theme trong trang và điều chỉnh giao diện cục bộ.
 - Kiểm tra cập nhật chỉ kết nối tới GitHub Releases API công khai của repository này. Extension không gửi URL đã truy cập, hostname, cài đặt hay dữ liệu duyệt web khác; extension không tự tải hoặc cài mã cập nhật.
+- Ngôn ngữ giao diện mặc định theo locale Edge; lựa chọn chuyển đổi được lưu cục bộ và không được gửi đi.
 - Cài đặt (chế độ, lịch và ghi đè hostname) được lưu bằng extension storage của Edge/Chrome: ưu tiên sync storage, dùng local storage nếu sync không khả dụng.
 - Runner tự động mở các website công khai trong danh sách ở tab nền. Cấu hình kiểm thử tạm thời theo tab không được ghi vào extension storage.
 - Extension cần quyền truy cập mọi URL website để content script hoạt động trên nhiều trang. Các trang nội bộ của trình duyệt và trang được bảo vệ không thể bị sửa đổi.
@@ -70,6 +73,16 @@ Kết quả native dark phụ thuộc theme hiện tại, cookie và trạng th�
 ```text
 smart-edge-dark-mode/
 ├── manifest.json
+├── localization.js
+├── _locales/
+│   ├── en/messages.json
+│   └── vi/messages.json
+├── icons/
+│   ├── icon.svg
+│   ├── icon16.png
+│   ├── icon32.png
+│   ├── icon48.png
+│   └── icon128.png
 ├── background.js
 ├── content.js
 ├── dark.css

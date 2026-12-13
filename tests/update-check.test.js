@@ -23,7 +23,7 @@ function createHarness(fetchImplementation) {
   };
   const chrome = {
     runtime: {
-      getManifest: () => ({ version: "1.1.0" }),
+      getManifest: () => ({ version: "1.3.0" }),
       onInstalled: { addListener() {} },
       onStartup: { addListener() {} },
       onMessage: {
@@ -31,6 +31,9 @@ function createHarness(fetchImplementation) {
           messageListeners.push(listener);
         }
       }
+    },
+    i18n: {
+      getMessage: key => key
     },
     storage: {
       local: storageArea,
@@ -94,7 +97,7 @@ test("checks for updates when the popup requests a missing or stale status", asy
   let fetchCount = 0;
   const harness = createHarness(async () => {
     fetchCount += 1;
-    return releaseResponse("1.2.0");
+    return releaseResponse("1.4.0");
   });
 
   const response = await harness.sendMessage({ type: "SEDM_GET_UPDATE_STATUS" });
@@ -105,7 +108,7 @@ test("checks for updates when the popup requests a missing or stale status", asy
 });
 
 test("reports the installed version as current when it matches the latest release", async () => {
-  const harness = createHarness(async () => releaseResponse("1.1.0"));
+  const harness = createHarness(async () => releaseResponse("1.3.0"));
 
   const response = await harness.sendMessage({ type: "SEDM_CHECK_FOR_UPDATES" });
 

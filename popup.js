@@ -1,6 +1,7 @@
 const elements = {
   hostname: document.getElementById("hostname"),
   version: document.getElementById("version"),
+  languageToggle: document.getElementById("languageToggle"),
   status: document.getElementById("status"),
   mode: document.getElementById("mode"),
   autoOptions: document.getElementById("autoOptions"),
@@ -26,6 +27,9 @@ let activeTab = null;
 let hostname = "";
 let settings = null;
 let siteStatus = null;
+let lastUpdateStatus = null;
+let lastUpdateVersion = elements.version.textContent;
+let hasUpdateStatus = false;
 
 function sendRuntimeMessage(message) {
   return new Promise((resolve, reject) => {
@@ -35,7 +39,9 @@ function sendRuntimeMessage(message) {
         return;
       }
       if (!response || !response.ok) {
-        reject(new Error(response && response.error ? response.error : "Không nhận được phản hồi từ extension."));
+        reject(new Error(response && response.error
+          ? response.error
+          : window.localize("noRuntimeResponse")));
         return;
       }
       resolve(response);
@@ -46,16 +52,16 @@ function sendRuntimeMessage(message) {
 function sendTabMessage(message) {
   return new Promise((resolve, reject) => {
     if (!activeTab || typeof activeTab.id !== "number") {
-      reject(new Error("Không tìm thấy tab hiện tại."));
+      reject(new Error(window.localize("tabNotFound")));
       return;
     }
     chrome.tabs.sendMessage(activeTab.id, message, { frameId: 0 }, response => {
       if (chrome.runtime.lastError) {
-        reject(new Error("Trang này không hỗ trợ content script của extension."));
+        reject(new Error(window.localize("contentScriptUnavailable")));
         return;
       }
       if (!response || !response.ok) {
-        reject(new Error("Không thể đọc trạng thái trang hiện tại."));
+        reject(new Error(window.localize("pageStatusReadFailed")));
         return;
       }
       resolve(response);
@@ -81,21 +87,19 @@ function renderStatus(status) {
   elements.status.classList.remove("is-on", "is-skipped");
 
   if (status.applied) {
-    elements.status.textContent = "Đang bật Dark Mode";
+    elements.status.textContent = window.localize("darkModeOn");
     elements.status.classList.add("is-on");
   } else if (status.skipped) {
-    elements.status.textContent = "Tự bỏ qua (Trang đã có Dark Mode)";
+    elements.status.textContent = window.localize("darkModeSkipped");
     elements.status.classList.add("is-skipped");
   } else {
-    elements.status.textContent = "Đang tắt";
+    elements.status.textContent = window.localize("darkModeOff");
   }
 
   elements.toggleSite.textContent = status.enabled
-    ? "Tắt Dark Mode riêng cho trang này"
-    : "Bật Dark Mode riêng cho trang này";
-  elements.forceSite.textContent = status.forced
-    ? "Ép chạy (Force Dark): Bật"
-    : "Ép chạy (Force Dark): Tắt";
+    ? window.localize("disableSite")
+    : window.localize("enableSite");
+  elements.forceSite.textContent = window.localize(status.forced ? "forceDarkOn" : "forceDarkOff");
 
   const override = settings && settings.overrides[hostname];
   elements.resetSite.hidden = !override;
@@ -110,19 +114,22 @@ function renderSettings() {
 }
 
 function renderUpdateStatus(updateStatus, currentVersion = elements.version.textContent) {
+  lastUpdateStatus = updateStatus;
+  lastUpdateVersion = currentVersion;
+  hasUpdateStatus = true;
   elements.updateLink.hidden = true;
   elements.updatePublishedAt.hidden = true;
   elements.updatePublishedAt.textContent = "";
   elements.updateCheckedAt.textContent = "";
 
   if (!updateStatus) {
-    elements.updateStatus.textContent = "Chưa có dữ liệu kiểm tra cập nhật.";
+    elements.updateStatus.textContent = window.localize("updateUnknown");
     return;
   }
 
   if (updateStatus.status === "available") {
     elements.updateStatus.textContent =
-      `Có phiên bản ${updateStatus.latestVersion} (hiện tại ${currentVersion}).`;
+      window.localize("updateAvailable", [updateStatus.latestVersion, currentVersion]);
     try {
       const releaseUrl = new URL(updateStatus.releaseUrl);
       if (releaseUrl.protocol === "https:"
@@ -132,23 +139,23 @@ function renderUpdateStatus(updateStatus, currentVersion = elements.version.text
         elements.updateLink.hidden = false;
       }
     } catch {
-      elements.updateStatus.textContent = "Có phiên bản mới nhưng liên kết phát hành không hợp lệ.";
+      elements.updateStatus.textContent = window.localize("updateBadLink");
     }
   } else if (updateStatus.status === "current") {
-    elements.updateStatus.textContent = `Đang dùng phiên bản mới nhất (${currentVersion}).`;
+    elements.updateStatus.textContent = window.localize("updateCurrent", currentVersion);
   } else if (updateStatus.status === "unavailable") {
-    elements.updateStatus.textContent = "Chưa có bản phát hành stable trên GitHub.";
+    elements.updateStatus.textContent = window.localize("updateNoRelease");
   } else if (updateStatus.status === "error") {
-    elements.updateStatus.textContent = "Không kiểm tra được cập nhật. Hãy thử lại sau.";
+    elements.updateStatus.textContent = window.localize("updateFailed");
   } else {
-    elements.updateStatus.textContent = "Chưa có dữ liệu kiểm tra cập nhật.";
+    elements.updateStatus.textContent = window.localize("updateUnknown");
   }
 
   if (updateStatus.checkedAt) {
     const checkedAt = new Date(updateStatus.checkedAt);
     if (Number.isFinite(checkedAt.getTime())) {
       elements.updateCheckedAt.textContent =
-        `Kiểm tra lần cuối: ${checkedAt.toLocaleString()}`;
+        window.localize("lastChecked", checkedAt.toLocaleString());
     }
   }
 
@@ -156,7 +163,7 @@ function renderUpdateStatus(updateStatus, currentVersion = elements.version.text
     const publishedAt = new Date(updateStatus.publishedAt);
     if (Number.isFinite(publishedAt.getTime())) {
       elements.updatePublishedAt.textContent =
-        `Ngày phát hành: ${publishedAt.toLocaleDateString()}`;
+        window.localize("releaseDate", publishedAt.toLocaleDateString());
       elements.updatePublishedAt.hidden = false;
     }
   }
@@ -173,7 +180,7 @@ async function initializeUpdateStatus() {
 
 async function checkForUpdatesNow() {
   elements.checkUpdates.disabled = true;
-  elements.updateStatus.textContent = "Đang kiểm tra cập nhật...";
+  elements.updateStatus.textContent = window.localize("updateChecking");
   elements.updateLink.hidden = true;
   try {
     const response = await sendRuntimeMessage({ type: "SEDM_CHECK_FOR_UPDATES" });
@@ -233,8 +240,8 @@ async function initialize() {
       pageUrl = null;
     }
     if (!pageUrl || !["http:", "https:"].includes(pageUrl.protocol) || !pageUrl.hostname) {
-      elements.hostname.textContent = "Trang này không được hỗ trợ";
-      elements.status.textContent = "Extension chỉ hoạt động trên trang web HTTP(S).";
+      elements.hostname.textContent = window.localize("unsupportedPage");
+      elements.status.textContent = window.localize("httpOnly");
       elements.mode.disabled = true;
       elements.autoStrategy.disabled = true;
       return;
@@ -322,7 +329,7 @@ elements.resetSite.addEventListener("click", () => {
 elements.runTests.addEventListener("click", () => {
   chrome.tabs.create({ url: chrome.runtime.getURL("tests/runner.html") }, () => {
     if (chrome.runtime.lastError) {
-      showMessage(chrome.runtime.lastError.message);
+      showMessage(window.localize("openTestRunnerFailed"));
     }
   });
 });
@@ -331,5 +338,35 @@ elements.checkUpdates.addEventListener("click", () => {
   void checkForUpdatesNow();
 });
 
-void initializeUpdateStatus();
-void initialize();
+elements.languageToggle.addEventListener("click", async () => {
+  elements.languageToggle.disabled = true;
+  const nextLanguage = window.getInterfaceLanguage() === "vi" ? "en" : "vi";
+  try {
+    await window.setInterfaceLanguage(nextLanguage);
+    showMessage("");
+  } catch (error) {
+    console.error("Could not change the interface language.", error);
+    showMessage(window.localize("languageChangeFailed"));
+  } finally {
+    elements.languageToggle.disabled = false;
+  }
+});
+
+window.addEventListener("smart-edge-language-changed", () => {
+  if (siteStatus) {
+    renderStatus(siteStatus);
+  }
+  if (hasUpdateStatus) {
+    renderUpdateStatus(lastUpdateStatus, lastUpdateVersion);
+  }
+});
+
+window.localizationReady.then(() => {
+  void initializeUpdateStatus();
+  void initialize();
+}).catch(error => {
+  console.error("Could not initialize the interface language.", error);
+  showMessage(window.localize("languageLoadFailed"));
+  void initializeUpdateStatus();
+  void initialize();
+});

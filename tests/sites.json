@@ -1,53 +1,53 @@
 {
   "sites": [
     {
-      "name": "Example Domain",
+      "nameKey": "siteExampleName",
       "url": "https://example.com/",
       "expected": "light",
-      "group": "Trang sáng / đối chứng",
-      "setup": "Không cần thiết lập. Extension nên áp dụng dark mode cho trang này."
+      "groupKey": "siteLightGroup",
+      "setupKey": "siteNoSetup"
     },
     {
-      "name": "NeverSSL",
-      "url": "http://neverssl.com/",
+      "nameKey": "siteW3cName",
+      "url": "https://www.w3.org/",
       "expected": "light",
-      "group": "Trang sáng / đối chứng",
-      "setup": "Không cần thiết lập. Trang HTTP đơn giản này dùng làm đối chứng."
+      "groupKey": "siteLightGroup",
+      "setupKey": "siteNoSetup"
     },
     {
-      "name": "GitHub",
+      "nameKey": "siteGithubName",
       "url": "https://github.com/",
       "expected": "native-dark",
-      "group": "Trang có native dark mode",
-      "setup": "Đăng nhập, mở Settings > Appearance, chọn Dark hoặc Sync with system khi hệ điều hành đang tối."
+      "groupKey": "siteNativeGroup",
+      "setupKey": "siteGithubSetup"
     },
     {
-      "name": "YouTube",
+      "nameKey": "siteYoutubeName",
       "url": "https://www.youtube.com/",
       "expected": "native-dark",
-      "group": "Trang có native dark mode",
-      "setup": "Trong menu hồ sơ, chọn Appearance > Dark theme trước khi chạy."
+      "groupKey": "siteNativeGroup",
+      "setupKey": "siteYoutubeSetup"
     },
     {
-      "name": "Reddit",
+      "nameKey": "siteRedditName",
       "url": "https://www.reddit.com/",
       "expected": "native-dark",
-      "group": "Trang có native dark mode",
-      "setup": "Trong cài đặt giao diện Reddit, bật Dark mode trước khi chạy."
+      "groupKey": "siteNativeGroup",
+      "setupKey": "siteRedditSetup"
     },
     {
-      "name": "Toolesh Scribd Downloader",
+      "nameKey": "siteTooleshName",
       "url": "https://toolesh.com/scribd-document-downloader/",
       "expected": "mixed-dark",
-      "group": "Trang giao diện pha trộn",
-      "setup": "Trang có nội dung nền sáng cùng header nền tối; extension nên làm tối vùng sáng và giữ header tối."
+      "groupKey": "siteMixedGroup",
+      "setupKey": "siteTooleshSetup"
     },
     {
-      "name": "BrowserStack Dark Mode Guide",
+      "nameKey": "siteBrowserStackName",
       "url": "https://www.browserstack.com/guide/how-to-test-apps-in-dark-mode",
       "expected": "mixed-dark",
-      "group": "Trang giao diện pha trộn",
-      "setup": "Trang có body trắng và header tối; class slug chứa từ dark không được xem là native dark mode."
+      "groupKey": "siteMixedGroup",
+      "setupKey": "siteBrowserStackSetup"
     }
   ]
 }

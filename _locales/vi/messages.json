@@ -1,0 +1,278 @@
+{
+  "extensionName": {
+    "message": "Smart Edge Dark Mode"
+  },
+  "extensionDescription": {
+    "message": "Tự động làm tối website sáng và tránh những trang đã có giao diện tối riêng."
+  },
+  "popupTitle": {
+    "message": "Smart Edge Dark Mode"
+  },
+  "switchToVietnamese": {
+    "message": "Chuyển ngôn ngữ giao diện sang tiếng Việt"
+  },
+  "switchToEnglish": {
+    "message": "Chuyển ngôn ngữ giao diện sang tiếng Anh"
+  },
+  "languageChangeFailed": {
+    "message": "Không thể đổi ngôn ngữ giao diện. Vui lòng thử lại."
+  },
+  "languageLoadFailed": {
+    "message": "Không thể tải ngôn ngữ giao diện."
+  },
+  "currentSite": {
+    "message": "TRANG HIỆN TẠI"
+  },
+  "loading": {
+    "message": "Đang tải..."
+  },
+  "checkingPage": {
+    "message": "Đang kiểm tra trang..."
+  },
+  "modeLabel": {
+    "message": "Chế độ hoạt động"
+  },
+  "autoMode": {
+    "message": "Auto — tự động"
+  },
+  "manualMode": {
+    "message": "Manual — thủ công"
+  },
+  "autoStrategyLabel": {
+    "message": "Tự động theo"
+  },
+  "systemTheme": {
+    "message": "Theme hệ thống / Edge"
+  },
+  "schedule": {
+    "message": "Khung giờ"
+  },
+  "scheduleStart": {
+    "message": "Bắt đầu"
+  },
+  "scheduleEnd": {
+    "message": "Kết thúc"
+  },
+  "enableSite": {
+    "message": "Bật Dark Mode cho trang này"
+  },
+  "disableSite": {
+    "message": "Tắt Dark Mode riêng cho trang này"
+  },
+  "forceDarkOn": {
+    "message": "Ép chạy (Force Dark): Bật"
+  },
+  "forceDarkOff": {
+    "message": "Ép chạy (Force Dark): Tắt"
+  },
+  "resetSite": {
+    "message": "Dùng lại cài đặt chung"
+  },
+  "runTests": {
+    "message": "Kiểm thử website"
+  },
+  "updateHeading": {
+    "message": "Cập nhật extension"
+  },
+  "updateLoading": {
+    "message": "Đang kiểm tra cập nhật..."
+  },
+  "checkNow": {
+    "message": "Kiểm tra ngay"
+  },
+  "viewRelease": {
+    "message": "Xem bản cập nhật trên GitHub"
+  },
+  "popupFooter": {
+    "message": "Ghi đè được lưu riêng theo hostname."
+  },
+  "unsupportedPage": {
+    "message": "Trang này không được hỗ trợ"
+  },
+  "httpOnly": {
+    "message": "Extension chỉ hoạt động trên trang web HTTP(S)."
+  },
+  "noRuntimeResponse": {
+    "message": "Không nhận được phản hồi từ extension."
+  },
+  "tabNotFound": {
+    "message": "Không tìm thấy tab hiện tại."
+  },
+  "contentScriptUnavailable": {
+    "message": "Trang này không hỗ trợ content script của extension."
+  },
+  "pageStatusReadFailed": {
+    "message": "Không thể đọc trạng thái trang hiện tại."
+  },
+  "darkModeOn": {
+    "message": "Đang bật Dark Mode"
+  },
+  "darkModeSkipped": {
+    "message": "Tự bỏ qua (Trang đã có Dark Mode)"
+  },
+  "darkModeOff": {
+    "message": "Đang tắt"
+  },
+  "updateUnknown": {
+    "message": "Chưa có dữ liệu kiểm tra cập nhật."
+  },
+  "updateAvailable": {
+    "message": "Có phiên bản $1 (hiện tại $2)."
+  },
+  "updateCurrent": {
+    "message": "Đang dùng phiên bản mới nhất ($1)."
+  },
+  "updateNoRelease": {
+    "message": "Chưa có bản phát hành stable trên GitHub."
+  },
+  "updateFailed": {
+    "message": "Không thể kiểm tra cập nhật. Hãy thử lại sau."
+  },
+  "updateStatusLoadFailed": {
+    "message": "Không thể tải trạng thái cập nhật."
+  },
+  "updateChecking": {
+    "message": "Đang kiểm tra cập nhật..."
+  },
+  "updateBadLink": {
+    "message": "Có phiên bản mới nhưng liên kết phát hành không hợp lệ."
+  },
+  "releaseDate": {
+    "message": "Ngày phát hành: $1"
+  },
+  "lastChecked": {
+    "message": "Kiểm tra lần cuối: $1"
+  },
+  "openTestRunnerFailed": {
+    "message": "Không thể mở trang kiểm thử website."
+  },
+  "settingsReadFailed": {
+    "message": "Không thể đọc cài đặt Smart Edge Dark Mode."
+  },
+  "runnerPageTitle": {
+    "message": "Smart Edge Dark Mode — Kiểm thử website"
+  },
+  "runnerHeading": {
+    "message": "Kiểm thử website"
+  },
+  "runnerIntro": {
+    "message": "Đối chiếu trạng thái thực tế của extension trên các trang sáng, trang có native dark mode và trang có giao diện pha trộn."
+  },
+  "runnerStart": {
+    "message": "Chạy kiểm thử"
+  },
+  "runnerNoticeHeading": {
+    "message": "Lưu ý trước khi chạy"
+  },
+  "runnerNotice": {
+    "message": "Đặt GitHub, YouTube và Reddit sang dark mode trước. Bài test áp dụng cấu hình tạm theo từng tab, không lưu override; các tab kiểm thử sẽ tự đóng sau khi đọc kết quả."
+  },
+  "runnerLoading": {
+    "message": "Đang tải danh sách kiểm thử..."
+  },
+  "runnerFooter": {
+    "message": "Kiểm tra lỗi nhận diện không đồng nghĩa xác nhận mọi chi tiết giao diện trên mọi website."
+  },
+  "runnerNoResponse": {
+    "message": "Không nhận được phản hồi từ extension."
+  },
+  "runnerContentUnavailable": {
+    "message": "Không thể kết nối content script trên tab kiểm thử."
+  },
+  "runnerTabLoadTimeout": {
+    "message": "Trang tải quá thời gian chờ."
+  },
+  "runnerNoStatus": {
+    "message": "Content script không trả trạng thái."
+  },
+  "runnerLightNativeDark": {
+    "message": "Bộ nhận diện cho rằng trang sáng là native dark."
+  },
+  "runnerLightApplied": {
+    "message": "Trang sáng được áp dụng dark mode như mong đợi."
+  },
+  "runnerLightNotApplied": {
+    "message": "Trang sáng không được áp dụng dark mode."
+  },
+  "runnerNativeSkipped": {
+    "message": "Trang được nhận diện dark mode và extension bỏ qua."
+  },
+  "runnerNativeMissing": {
+    "message": "Không thấy native dark; hãy kiểm tra dark theme đã được bật trong chính website chưa."
+  },
+  "runnerMixedProtected": {
+    "message": "Nền sáng được làm tối; giữ nguyên $1 vùng có màu/nền tối."
+  },
+  "runnerMixedMissing": {
+    "message": "Không tìm thấy vùng màu hoặc nền tối cần bảo toàn."
+  },
+  "runnerSetupLabel": {
+    "message": "Thiết lập:"
+  },
+  "runnerPassBadge": {
+    "message": "ĐẠT"
+  },
+  "runnerFailBadge": {
+    "message": "KHÔNG ĐẠT"
+  },
+  "runnerProgress": {
+    "message": "Đang kiểm tra $1/$2: $3"
+  },
+  "runnerCompleted": {
+    "message": "Hoàn tất: $1/$2 bài kiểm tra đạt."
+  },
+  "runnerCatalogFailed": {
+    "message": "Không tải được danh sách website kiểm thử."
+  },
+  "runnerFailed": {
+    "message": "Không thể chạy kiểm thử: $1"
+  },
+  "siteExampleName": {
+    "message": "Example Domain"
+  },
+  "siteW3cName": {
+    "message": "Trang chủ W3C"
+  },
+  "siteLightGroup": {
+    "message": "Trang sáng / đối chứng"
+  },
+  "siteNoSetup": {
+    "message": "Không cần thiết lập. Extension nên áp dụng dark mode cho trang này."
+  },
+  "siteGithubName": {
+    "message": "GitHub"
+  },
+  "siteYoutubeName": {
+    "message": "YouTube"
+  },
+  "siteRedditName": {
+    "message": "Reddit"
+  },
+  "siteNativeGroup": {
+    "message": "Trang có native dark mode"
+  },
+  "siteGithubSetup": {
+    "message": "Đăng nhập, mở Settings > Appearance, chọn Dark hoặc Sync with system khi hệ điều hành đang tối."
+  },
+  "siteYoutubeSetup": {
+    "message": "Trong menu hồ sơ, chọn Appearance > Dark theme trước khi chạy."
+  },
+  "siteRedditSetup": {
+    "message": "Trong cài đặt giao diện Reddit, bật Dark mode trước khi chạy."
+  },
+  "siteMixedGroup": {
+    "message": "Trang giao diện pha trộn"
+  },
+  "siteTooleshName": {
+    "message": "Toolesh Scribd Downloader"
+  },
+  "siteTooleshSetup": {
+    "message": "Trang có nội dung nền sáng cùng header nền tối; extension nên làm tối vùng sáng và giữ header tối."
+  },
+  "siteBrowserStackName": {
+    "message": "BrowserStack Dark Mode Guide"
+  },
+  "siteBrowserStackSetup": {
+    "message": "Trang có body trắng và header tối; từ dark trong URL không được kích hoạt nhận diện native dark."
+  }
+}

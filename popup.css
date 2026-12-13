@@ -10,7 +10,7 @@
 }
 
 body {
-  width: 340px;
+  width: 322px;
   margin: 0;
   background:
     radial-gradient(ellipse at 10% 0%, rgba(124, 92, 255, 0.18), transparent 46%),
@@ -18,6 +18,8 @@ body {
 }
 
 .panel {
+  height: 460px;
+  overflow-y: auto;
   padding: 18px;
 }
 
@@ -26,6 +28,18 @@ body {
   align-items: center;
   gap: 11px;
   margin-bottom: 17px;
+}
+
+.brand-copy {
+  min-width: 0;
+}
+
+.header-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
 }
 
 .brand-mark {
@@ -54,9 +68,48 @@ h1 {
 }
 
 .version {
-  margin-left: auto;
   color: #777587;
   font-size: 10px;
+}
+
+.language-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 22px;
+  padding: 3px 6px;
+  border: 1px solid #393746;
+  border-radius: 6px;
+  background: #1b1a26;
+  color: #c9c7d3;
+  font: inherit;
+  font-size: 9px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.language-toggle:hover,
+.language-toggle:focus-visible {
+  border-color: #8c75ff;
+  outline: none;
+}
+
+.language-toggle:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.language-flag {
+  display: block;
+  width: 17px;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+.language-flag[hidden] {
+  display: none;
 }
 
 .site-card {

@@ -67,7 +67,7 @@ async function readSettings() {
     return normalizeSettings(stored[SETTINGS_KEY] || DEFAULT_SETTINGS);
   } catch {
     if (area === chrome.storage.local) {
-      throw new Error("Unable to read Smart Edge Dark Mode settings.");
+      throw new Error(chrome.i18n.getMessage("settingsReadFailed"));
     }
     await chrome.storage.local.set({ [STORAGE_AREA_KEY]: "local" });
     const stored = await chrome.storage.local.get(SETTINGS_KEY);
@@ -326,7 +326,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }))
       .catch(error => {
         console.error("Smart Edge Dark Mode could not load update-check status:", error);
-        sendResponse({ ok: false, error: "Không thể tải trạng thái cập nhật." });
+        sendResponse({ ok: false, error: chrome.i18n.getMessage("updateStatusLoadFailed") });
       });
     return true;
   }
@@ -336,7 +336,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       .then(updateStatus => sendResponse({ ok: true, updateStatus }))
       .catch(error => {
         console.error("Smart Edge Dark Mode could not check for updates:", error);
-        sendResponse({ ok: false, error: "Không thể kiểm tra cập nhật. Hãy thử lại sau." });
+        sendResponse({ ok: false, error: chrome.i18n.getMessage("updateFailed") });
       });
     return true;
   }

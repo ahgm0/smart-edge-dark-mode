@@ -4,7 +4,7 @@
 
 A lightweight Microsoft Edge extension built with Manifest V3. It darkens bright websites while trying to preserve native dark themes, colorful UI, media, and readable borders.
 
-**Current version:** `1.1.0`
+**Current version:** `1.3.0`
 
 **Dependencies:** None
 
@@ -13,13 +13,15 @@ A lightweight Microsoft Edge extension built with Manifest V3. It darkens bright
 - **Auto mode:** Follow the operating system/Edge color preference, or use a configurable local-time schedule.
 - **Manual mode:** Enable or disable dark mode for the exact hostname shown in the popup.
 - **Force Dark:** Override native-dark detection for a hostname when detection is incorrect.
+- **Dark-mode icon:** Show a dark browser-window icon with a bright crescent symbol in the toolbar and extension listing.
+- **Localized interface:** Use Vietnamese when the Edge UI language is Vietnamese; use English for all other locales. Switch between them with the flag button in the popup; your selection is saved.
 - **Native-theme protection:** Check common theme attributes/classes, computed `color-scheme`, and root/body background luminance. Theme class matching avoids false positives from unrelated slugs such as `how-to-test-apps-in-dark-mode`.
 - **Mixed-theme handling:** Preserve locally dark or saturated color regions while darkening bright areas; improve the contrast of light neutral borders.
 - **Media protection:** Restore the original colors of images, video, SVG, canvas, iframes, and inline background images.
 - **SPA support:** Watch theme-related DOM changes and remove the extension effect when a site switches to its own dark theme.
 - **Sync and fallback:** Store settings in `chrome.storage.sync`, falling back to `chrome.storage.local` if sync storage is unavailable.
 - **Update checks:** Check the latest stable GitHub Release on installation, browser startup, and daily. The popup shows whether an update is available and links to the release; unpacked extensions still require a manual download and reload.
-- **Automated live-site checks:** Open the popup's **Kiểm thử website** page to check light sites, native-dark-capable sites, and mixed-theme pages. Temporary test overrides are applied per tab and are not saved.
+- **Automated live-site checks:** Open the popup's **Test websites** page to check light sites, native-dark-capable sites, and mixed-theme pages. Temporary test overrides are applied per tab and are not saved.
 
 ## Install in Microsoft Edge
 
@@ -29,7 +31,7 @@ A lightweight Microsoft Edge extension built with Manifest V3. It darkens bright
 4. Select **Load unpacked**.
 5. Select the extracted `smart-edge-dark-mode` project folder containing `manifest.json` (not the `tests` subfolder).
 6. Pin **Smart Edge Dark Mode** from the Extensions menu.
-7. Open an HTTP(S) website and select the extension popup to choose Auto or Manual and configure the current hostname.
+7. Open an HTTP(S) website and select the extension popup to choose Auto or Manual and configure the current hostname. The interface follows Edge's UI language by default; use the flag button to switch languages and save your preference.
 
 The extension checks for stable releases from this GitHub repository and shows update status in its popup. To update an unpacked installation, download and extract the newer release, copy its files into the folder currently loaded by Edge, select **Reload** for the extension at `edge://extensions/`, and refresh the website. Extensions installed through Edge Add-ons are updated by Edge.
 
@@ -39,14 +41,14 @@ The extension checks for stable releases from this GitHub repository and shows u
 
 1. Load the unpacked extension using the steps above.
 2. Set GitHub, YouTube, and Reddit to their own dark themes before testing those entries.
-3. Open the extension popup and select **Kiểm thử website**.
-4. Select **Chạy kiểm thử**. The runner opens each site in a background tab, reads the extension's detected/applied state, and closes the test tabs.
+3. Open the extension popup and select **Test websites**.
+4. Select **Run tests**. The runner opens each site in a background tab, reads the extension's detected/applied state, and closes the test tabs.
 
 Native-dark results depend on the site's current theme, cookies, and sign-in state. The runner reports when a site is still in light mode instead of treating that as a detector failure.
 
 | Category | Test sites |
 | --- | --- |
-| Light-page controls | [Example Domain](https://example.com/), [NeverSSL](http://neverssl.com/) |
+| Light-page controls | [Example Domain](https://example.com/), [W3C](https://www.w3.org/) |
 | Native dark mode (enable it on the site first) | [GitHub](https://github.com/), [YouTube](https://www.youtube.com/), [Reddit](https://www.reddit.com/) |
 | Mixed light/dark surfaces | [Toolesh](https://toolesh.com/scribd-document-downloader/), [BrowserStack](https://www.browserstack.com/guide/how-to-test-apps-in-dark-mode) |
 
@@ -61,6 +63,7 @@ Native-dark results depend on the site's current theme, cookies, and sign-in sta
 
 - The extension has no analytics or extension-operated server. It reads page theme signals and adjusts the page locally.
 - Update checks contact the public GitHub Releases API for this repository only. They do not send visited URLs, hostnames, settings, or other browsing data. The extension does not download or install code automatically.
+- The interface language follows Edge's UI locale by default; a manual language choice is stored locally and is not transmitted.
 - Settings (mode, schedule, and hostname overrides) are stored with Edge/Chrome extension storage: sync storage when available, otherwise local storage.
 - The automated runner opens the listed public sites in background tabs. Its temporary per-tab test settings are not written to extension storage.
 - The extension requests access to all website URLs so its content script can work across sites. Browser-internal and other protected pages cannot be modified.
@@ -70,6 +73,16 @@ Native-dark results depend on the site's current theme, cookies, and sign-in sta
 ```text
 smart-edge-dark-mode/
 ├── manifest.json
+├── localization.js
+├── _locales/
+│   ├── en/messages.json
+│   └── vi/messages.json
+├── icons/
+│   ├── icon.svg
+│   ├── icon16.png
+│   ├── icon32.png
+│   ├── icon48.png
+│   └── icon128.png
 ├── background.js
 ├── content.js
 ├── dark.css

@@ -1,0 +1,278 @@
+{
+  "extensionName": {
+    "message": "Smart Edge Dark Mode"
+  },
+  "extensionDescription": {
+    "message": "Automatically darken bright websites while avoiding sites that already use a native dark theme."
+  },
+  "popupTitle": {
+    "message": "Smart Edge Dark Mode"
+  },
+  "switchToVietnamese": {
+    "message": "Switch interface language to Vietnamese"
+  },
+  "switchToEnglish": {
+    "message": "Switch interface language to English"
+  },
+  "languageChangeFailed": {
+    "message": "Could not change the interface language. Please try again."
+  },
+  "languageLoadFailed": {
+    "message": "Could not load the interface language."
+  },
+  "currentSite": {
+    "message": "CURRENT SITE"
+  },
+  "loading": {
+    "message": "Loading..."
+  },
+  "checkingPage": {
+    "message": "Checking this page..."
+  },
+  "modeLabel": {
+    "message": "Operating mode"
+  },
+  "autoMode": {
+    "message": "Auto"
+  },
+  "manualMode": {
+    "message": "Manual"
+  },
+  "autoStrategyLabel": {
+    "message": "Automatic based on"
+  },
+  "systemTheme": {
+    "message": "System / Edge theme"
+  },
+  "schedule": {
+    "message": "Schedule"
+  },
+  "scheduleStart": {
+    "message": "Start"
+  },
+  "scheduleEnd": {
+    "message": "End"
+  },
+  "enableSite": {
+    "message": "Enable Dark Mode for this site"
+  },
+  "disableSite": {
+    "message": "Disable Dark Mode for this site"
+  },
+  "forceDarkOn": {
+    "message": "Force Dark: On"
+  },
+  "forceDarkOff": {
+    "message": "Force Dark: Off"
+  },
+  "resetSite": {
+    "message": "Use global settings"
+  },
+  "runTests": {
+    "message": "Test websites"
+  },
+  "updateHeading": {
+    "message": "Extension updates"
+  },
+  "updateLoading": {
+    "message": "Checking for updates..."
+  },
+  "checkNow": {
+    "message": "Check now"
+  },
+  "viewRelease": {
+    "message": "View release on GitHub"
+  },
+  "popupFooter": {
+    "message": "Overrides are saved per hostname."
+  },
+  "unsupportedPage": {
+    "message": "This page is not supported"
+  },
+  "httpOnly": {
+    "message": "The extension only works on HTTP(S) websites."
+  },
+  "noRuntimeResponse": {
+    "message": "The extension did not respond."
+  },
+  "tabNotFound": {
+    "message": "The current tab could not be found."
+  },
+  "contentScriptUnavailable": {
+    "message": "This page does not support the extension's content script."
+  },
+  "pageStatusReadFailed": {
+    "message": "Could not read the current page status."
+  },
+  "darkModeOn": {
+    "message": "Dark Mode is on"
+  },
+  "darkModeSkipped": {
+    "message": "Skipped (the site already has Dark Mode)"
+  },
+  "darkModeOff": {
+    "message": "Dark Mode is off"
+  },
+  "updateUnknown": {
+    "message": "No update check has been completed yet."
+  },
+  "updateAvailable": {
+    "message": "Version $1 is available (installed: $2)."
+  },
+  "updateCurrent": {
+    "message": "You are using the latest version ($1)."
+  },
+  "updateNoRelease": {
+    "message": "No stable release has been published on GitHub yet."
+  },
+  "updateFailed": {
+    "message": "Could not check for updates. Please try again later."
+  },
+  "updateStatusLoadFailed": {
+    "message": "Could not load update status."
+  },
+  "updateChecking": {
+    "message": "Checking for updates..."
+  },
+  "updateBadLink": {
+    "message": "An update is available, but its release link is invalid."
+  },
+  "releaseDate": {
+    "message": "Release date: $1"
+  },
+  "lastChecked": {
+    "message": "Last checked: $1"
+  },
+  "openTestRunnerFailed": {
+    "message": "Could not open the website test page."
+  },
+  "settingsReadFailed": {
+    "message": "Unable to read Smart Edge Dark Mode settings."
+  },
+  "runnerPageTitle": {
+    "message": "Smart Edge Dark Mode — Website tests"
+  },
+  "runnerHeading": {
+    "message": "Website tests"
+  },
+  "runnerIntro": {
+    "message": "Compare the extension's actual behavior on light sites, sites with native dark mode, and mixed-theme pages."
+  },
+  "runnerStart": {
+    "message": "Run tests"
+  },
+  "runnerNoticeHeading": {
+    "message": "Before you run"
+  },
+  "runnerNotice": {
+    "message": "Set GitHub, YouTube, and Reddit to dark mode first. Tests use temporary per-tab settings without saving overrides; test tabs close after results are read."
+  },
+  "runnerLoading": {
+    "message": "Loading test sites..."
+  },
+  "runnerFooter": {
+    "message": "These checks help find detection issues; they do not verify every detail on every website."
+  },
+  "runnerNoResponse": {
+    "message": "The extension did not respond."
+  },
+  "runnerContentUnavailable": {
+    "message": "Could not connect to the content script on the test tab."
+  },
+  "runnerTabLoadTimeout": {
+    "message": "The page took too long to load."
+  },
+  "runnerNoStatus": {
+    "message": "The content script did not return a status."
+  },
+  "runnerLightNativeDark": {
+    "message": "A light page was incorrectly detected as using native dark mode."
+  },
+  "runnerLightApplied": {
+    "message": "Dark Mode was applied to the light page as expected."
+  },
+  "runnerLightNotApplied": {
+    "message": "Dark Mode was not applied to the light page."
+  },
+  "runnerNativeSkipped": {
+    "message": "Native dark mode was detected and the extension skipped the page."
+  },
+  "runnerNativeMissing": {
+    "message": "Native dark mode was not detected; make sure dark mode is enabled on the website."
+  },
+  "runnerMixedProtected": {
+    "message": "The light background was darkened; $1 colored or dark regions were preserved."
+  },
+  "runnerMixedMissing": {
+    "message": "No colored or dark regions to preserve were detected."
+  },
+  "runnerSetupLabel": {
+    "message": "Setup:"
+  },
+  "runnerPassBadge": {
+    "message": "PASS"
+  },
+  "runnerFailBadge": {
+    "message": "FAIL"
+  },
+  "runnerProgress": {
+    "message": "Testing $1/$2: $3"
+  },
+  "runnerCompleted": {
+    "message": "Complete: $1/$2 tests passed."
+  },
+  "runnerCatalogFailed": {
+    "message": "Could not load the website test list."
+  },
+  "runnerFailed": {
+    "message": "Could not run tests: $1"
+  },
+  "siteExampleName": {
+    "message": "Example Domain"
+  },
+  "siteW3cName": {
+    "message": "W3C Homepage"
+  },
+  "siteLightGroup": {
+    "message": "Light-page controls"
+  },
+  "siteNoSetup": {
+    "message": "No setup required. Dark Mode should be applied to this page."
+  },
+  "siteGithubName": {
+    "message": "GitHub"
+  },
+  "siteYoutubeName": {
+    "message": "YouTube"
+  },
+  "siteRedditName": {
+    "message": "Reddit"
+  },
+  "siteNativeGroup": {
+    "message": "Sites with native dark mode"
+  },
+  "siteGithubSetup": {
+    "message": "Sign in, open Settings > Appearance, and choose Dark or Sync with system while the system theme is dark."
+  },
+  "siteYoutubeSetup": {
+    "message": "In the profile menu, choose Appearance > Dark theme before running the test."
+  },
+  "siteRedditSetup": {
+    "message": "Enable Dark mode in Reddit's appearance settings before running the test."
+  },
+  "siteMixedGroup": {
+    "message": "Mixed-theme pages"
+  },
+  "siteTooleshName": {
+    "message": "Toolesh Scribd Downloader"
+  },
+  "siteTooleshSetup": {
+    "message": "The page has a light content area and dark header; the extension should darken the light area and preserve the header."
+  },
+  "siteBrowserStackName": {
+    "message": "BrowserStack Dark Mode Guide"
+  },
+  "siteBrowserStackSetup": {
+    "message": "The page has a white body and dark header; the word dark in its URL must not trigger native-dark detection."
+  }
+}

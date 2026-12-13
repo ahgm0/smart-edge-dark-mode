@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="vi">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Smart Edge Dark Mode — Kiểm thử website</title>
+    <title data-i18n="runnerPageTitle">Smart Edge Dark Mode — Website tests</title>
     <link rel="stylesheet" href="runner.css">
   </head>
   <body>
@@ -11,21 +11,22 @@
       <header class="page-header">
         <div>
           <p class="eyebrow">SMART EDGE DARK MODE</p>
-          <h1>Kiểm thử website</h1>
-          <p class="intro">Đối chiếu trạng thái thực tế của extension trên các trang sáng, trang có native dark mode và trang có giao diện pha trộn.</p>
+          <h1 data-i18n="runnerHeading">Website tests</h1>
+          <p class="intro" data-i18n="runnerIntro">Compare the extension's actual behavior on light sites, sites with native dark mode, and mixed-theme pages.</p>
         </div>
-        <button id="run" type="button">Chạy kiểm thử</button>
+        <button id="run" type="button" data-i18n="runnerStart">Run tests</button>
       </header>
 
       <aside class="notice">
-        <strong>Lưu ý trước khi chạy</strong>
-        <p>Đặt GitHub, YouTube và Reddit sang dark mode trước. Bài test áp dụng cấu hình tạm theo từng tab, không lưu override; các tab kiểm thử sẽ tự đóng sau khi đọc kết quả.</p>
+        <strong data-i18n="runnerNoticeHeading">Before you run</strong>
+        <p data-i18n="runnerNotice">Set GitHub, YouTube, and Reddit to dark mode first. Tests use temporary per-tab settings without saving overrides; test tabs close after results are read.</p>
       </aside>
 
-      <div class="summary" id="summary" role="status">Đang tải danh sách kiểm thử...</div>
+      <div class="summary" id="summary" role="status" data-i18n="runnerLoading">Loading test sites...</div>
       <section id="results" class="results" aria-live="polite"></section>
-      <footer>Kiểm tra lỗi nhận diện không đồng nghĩa xác nhận mọi chi tiết giao diện trên mọi website.</footer>
+      <footer data-i18n="runnerFooter">These checks help find detection issues; they do not verify every detail on every website.</footer>
     </main>
+    <script src="../localization.js"></script>
     <script src="runner.js"></script>
   </body>
 </html>

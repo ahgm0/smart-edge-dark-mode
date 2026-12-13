@@ -11,7 +11,9 @@ function sendRuntimeMessage(message) {
         return;
       }
       if (!response || !response.ok) {
-        reject(new Error(response && response.error ? response.error : "Không nhận được phản hồi từ extension."));
+        reject(new Error(response && response.error
+          ? response.error
+          : window.localize("runnerNoResponse")));
         return;
       }
       resolve(response);
@@ -23,11 +25,13 @@ function sendTabMessage(tabId, message) {
   return new Promise((resolve, reject) => {
     chrome.tabs.sendMessage(tabId, message, { frameId: 0 }, response => {
       if (chrome.runtime.lastError) {
-        reject(new Error("Không thể kết nối content script trên tab kiểm thử."));
+        reject(new Error(window.localize("runnerContentUnavailable")));
         return;
       }
       if (!response || !response.ok) {
-        reject(new Error(response && response.error ? response.error : "Content script không trả trạng thái."));
+        reject(new Error(response && response.error
+          ? response.error
+          : window.localize("runnerNoStatus")));
         return;
       }
       resolve(response);
@@ -69,7 +73,7 @@ function waitForTab(tabId) {
       }
     };
     const timeout = setTimeout(
-      () => finish(new Error("Trang tải quá thời gian chờ.")),
+      () => finish(new Error(window.localize("runnerTabLoadTimeout"))),
       TAB_LOAD_TIMEOUT_MS
     );
 
@@ -112,10 +116,10 @@ function evaluateExpectation(test, status) {
     return {
       passed: status.nativeDark === false && status.applied === true,
       detail: status.nativeDark
-        ? "Bộ nhận diện cho rằng trang sáng là native dark."
+        ? window.localize("runnerLightNativeDark")
         : status.applied
-          ? "Trang sáng được áp dụng dark mode như mong đợi."
-          : "Trang sáng không được áp dụng dark mode."
+          ? window.localize("runnerLightApplied")
+          : window.localize("runnerLightNotApplied")
     };
   }
 
@@ -123,8 +127,8 @@ function evaluateExpectation(test, status) {
     return {
       passed: status.nativeDark === true && status.skipped === true && status.applied === false,
       detail: status.nativeDark
-        ? "Trang được nhận diện dark mode và extension bỏ qua."
-        : "Không thấy native dark; hãy kiểm tra dark theme đã được bật trong chính website chưa."
+        ? window.localize("runnerNativeSkipped")
+        : window.localize("runnerNativeMissing")
     };
   }
 
@@ -133,8 +137,8 @@ function evaluateExpectation(test, status) {
       && status.applied === true
       && status.protectedRegions > 0,
     detail: status.protectedRegions > 0
-      ? `Nền sáng được làm tối; giữ nguyên ${status.protectedRegions} vùng có màu/nền tối.`
-      : "Không tìm thấy vùng màu hoặc nền tối cần bảo toàn."
+      ? window.localize("runnerMixedProtected", status.protectedRegions)
+      : window.localize("runnerMixedMissing")
   };
 }
 
@@ -145,16 +149,16 @@ function renderResult(test, result) {
   const top = document.createElement("div");
   top.className = "result-top";
   const title = document.createElement("strong");
-  title.textContent = test.name;
+  title.textContent = window.localize(test.nameKey);
   const badge = document.createElement("span");
   badge.className = "badge";
-  badge.textContent = result.passed ? "PASS" : "FAIL";
+  badge.textContent = window.localize(result.passed ? "runnerPassBadge" : "runnerFailBadge");
   top.append(title, badge);
 
   const group = document.createElement("p");
-  group.textContent = `${test.group} · ${result.detail}`;
+  group.textContent = `${window.localize(test.groupKey)} · ${result.detail}`;
   const setup = document.createElement("p");
-  setup.textContent = `Thiết lập: ${test.setup}`;
+  setup.textContent = `${window.localize("runnerSetupLabel")} ${window.localize(test.setupKey)}`;
   const link = document.createElement("a");
   link.href = test.url;
   link.target = "_blank";
@@ -189,17 +193,22 @@ async function runAllTests() {
   results.replaceChildren();
 
   try {
+    await window.localizationReady;
     const response = await sendRuntimeMessage({ type: "SEDM_GET_SETTINGS" });
     const catalogResponse = await fetch(chrome.runtime.getURL("tests/sites.json"));
     if (!catalogResponse.ok) {
-      throw new Error("Không tải được danh sách website kiểm thử.");
+      throw new Error(window.localize("runnerCatalogFailed"));
     }
     const catalog = await catalogResponse.json();
     let passed = 0;
 
     for (let index = 0; index < catalog.sites.length; index += 1) {
       const test = catalog.sites[index];
-      summary.textContent = `Đang kiểm tra ${index + 1}/${catalog.sites.length}: ${test.name}`;
+      summary.textContent = window.localize("runnerProgress", [
+        index + 1,
+        catalog.sites.length,
+        window.localize(test.nameKey)
+      ]);
       try {
         const result = await runOneTest(test, response.settings);
         renderResult(test, result);
@@ -214,9 +223,9 @@ async function runAllTests() {
       }
     }
 
-    summary.textContent = `Hoàn tất: ${passed}/${catalog.sites.length} bài kiểm tra đạt.`;
+    summary.textContent = window.localize("runnerCompleted", [passed, catalog.sites.length]);
   } catch (error) {
-    summary.textContent = `Không thể chạy kiểm thử: ${error.message}`;
+    summary.textContent = window.localize("runnerFailed", error.message);
   } finally {
     runButton.disabled = false;
   }
