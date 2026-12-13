@@ -206,6 +206,12 @@
   "runnerMixedMissing": {
     "message": "No colored or dark regions to preserve were detected."
   },
+  "runnerBackgroundProtected": {
+    "message": "$1 background-image region(s) were protected from double inversion."
+  },
+  "runnerBackgroundMissing": {
+    "message": "No stylesheet or inline background-image regions were protected."
+  },
   "runnerSetupLabel": {
     "message": "Setup:"
   },
@@ -274,5 +280,11 @@
   },
   "siteBrowserStackSetup": {
     "message": "The page has a white body and dark header; the word dark in its URL must not trigger native-dark detection."
+  },
+  "siteCdktdnName": {
+    "message": "CDKTDN image-background regression"
+  },
+  "siteCdktdnSetup": {
+    "message": "Check that image backgrounds retain their original colors while the page is darkened."
   }
 }

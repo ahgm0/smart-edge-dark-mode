@@ -4,7 +4,7 @@
 
 A lightweight Microsoft Edge extension built with Manifest V3. It darkens bright websites while trying to preserve native dark themes, colorful UI, media, and readable borders.
 
-**Current version:** `1.3.0`
+**Current version:** `1.4.0`
 
 **Dependencies:** None
 
@@ -17,8 +17,8 @@ A lightweight Microsoft Edge extension built with Manifest V3. It darkens bright
 - **Localized interface:** Use Vietnamese when the Edge UI language is Vietnamese; use English for all other locales. Switch between them with the flag button in the popup; your selection is saved.
 - **Native-theme protection:** Check common theme attributes/classes, computed `color-scheme`, and root/body background luminance. Theme class matching avoids false positives from unrelated slugs such as `how-to-test-apps-in-dark-mode`.
 - **Mixed-theme handling:** Preserve locally dark or saturated color regions while darkening bright areas; improve the contrast of light neutral borders.
-- **Media protection:** Restore the original colors of images, video, SVG, canvas, iframes, and inline background images.
-- **SPA support:** Watch theme-related DOM changes and remove the extension effect when a site switches to its own dark theme.
+- **Media protection:** Restore the original colors of images, video, SVG, canvas, iframes, and detected inline or stylesheet-defined background images.
+- **SPA support:** Watch relevant theme and visual changes, then scan changed subtrees in idle-time batches instead of repeatedly rescanning the whole page.
 - **Sync and fallback:** Store settings in `chrome.storage.sync`, falling back to `chrome.storage.local` if sync storage is unavailable.
 - **Update checks:** Check the latest stable GitHub Release on installation, browser startup, and daily. The popup shows whether an update is available and links to the release; unpacked extensions still require a manual download and reload.
 - **Automated live-site checks:** Open the popup's **Test websites** page to check light sites, native-dark-capable sites, and mixed-theme pages. Temporary test overrides are applied per tab and are not saved.
@@ -51,6 +51,7 @@ Native-dark results depend on the site's current theme, cookies, and sign-in sta
 | Light-page controls | [Example Domain](https://example.com/), [W3C](https://www.w3.org/) |
 | Native dark mode (enable it on the site first) | [GitHub](https://github.com/), [YouTube](https://www.youtube.com/), [Reddit](https://www.reddit.com/) |
 | Mixed light/dark surfaces | [Toolesh](https://toolesh.com/scribd-document-downloader/), [BrowserStack](https://www.browserstack.com/guide/how-to-test-apps-in-dark-mode) |
+| Background-image regression | [CDKTDN](https://ahgm0.github.io/cdktdn-n3/) |
 
 ### Manual checks
 
@@ -58,6 +59,7 @@ Native-dark results depend on the site's current theme, cookies, and sign-in sta
 - Enable a site's own dark theme and verify the popup reports that the extension is skipping it.
 - If a site is incorrectly detected as native dark, use **Force Dark** for that hostname.
 - Change a site's theme while it is open to verify the extension reacts to SPA theme changes.
+- Run the CDKTDN regression entry to verify stylesheet-defined background images are detected.
 
 ## Privacy and permissions
 
@@ -84,6 +86,7 @@ smart-edge-dark-mode/
 │   ├── icon48.png
 │   └── icon128.png
 ├── background.js
+├── shared.js
 ├── content.js
 ├── dark.css
 ├── popup.html
@@ -97,16 +100,17 @@ smart-edge-dark-mode/
     ├── runner.css
     ├── runner.js
     ├── sites.json
+    ├── shared.test.js
     └── update-check.test.js
 ```
 
-Run the update-check tests with `node --test tests/update-check.test.js`.
+Run the unit tests with `node --test tests/*.test.js`.
 
 ## Limitations
 
 - Host overrides match the exact hostname: `www.example.com` and `example.com` are separate entries.
 - Some sites need a login or a saved site preference to show their native dark theme.
-- CSS inversion is a lightweight general solution; unusual gradients, embedded content, and site-specific layouts may need a per-site override.
+- CSS inversion is a lightweight general solution; pseudo-element backgrounds, unusual gradients, embedded content, and site-specific layouts may need a per-site override. A detected background-image region is preserved as a whole, including its overlaid text.
 
 ## GitHub repository metadata
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.4.0] - 2026-12-13
+
+### Fixed
+
+- Protect stylesheet-defined background images and prevent nested media wrappers from receiving repeated inverse filters.
+- Replace repeated full-page visual scans with idle-time batches and targeted rescans for relevant DOM changes; remove fixed startup timers.
+- Update only active tabs after settings changes and refresh inactive tabs when they become active.
+- Share settings, color, and trusted-release URL validation between extension contexts.
+
+### Added
+
+- Add the CDKTDN site as a background-image regression check.
+- Bump the extension version for visual-protection and performance fixes.
+
 ## [1.3.0] - 2026-12-13
 
 ### Added

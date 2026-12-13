@@ -4,7 +4,7 @@
 
 Extension Microsoft Edge gọn nhẹ, sử dụng Manifest V3. Extension làm tối các website sáng, đồng thời cố gắng giữ nguyên dark mode có sẵn, màu nhấn, media và độ rõ của đường viền.
 
-**Phiên bản hiện tại:** `1.3.0`
+**Phiên bản hiện tại:** `1.4.0`
 
 **Thư viện phụ thuộc:** Không có
 
@@ -17,8 +17,8 @@ Extension Microsoft Edge gọn nhẹ, sử dụng Manifest V3. Extension làm t�
 - **Giao diện đa ngôn ngữ:** Mặc định dùng ngôn ngữ giao diện Edge (tiếng Việt hoặc tiếng Anh); dùng nút lá cờ trong popup để đổi ngôn ngữ và lưu lựa chọn.
 - **Bảo vệ theme có sẵn:** Kiểm tra thuộc tính/class theme phổ biến, `color-scheme` và độ sáng nền thực tế của `<html>/<body>`. Nhận diện class theo token để tránh nhầm slug nội dung như `how-to-test-apps-in-dark-mode`.
 - **Xử lý giao diện pha trộn:** Giữ nguyên vùng có nền tối cục bộ hoặc màu bão hòa, làm tối phần sáng và tăng tương phản cho viền trung tính sáng.
-- **Bảo toàn media:** Hoàn nguyên màu cho ảnh, video, SVG, canvas, iframe và phần tử có ảnh nền inline.
-- **Hỗ trợ SPA:** Theo dõi thay đổi DOM liên quan theme và gỡ hiệu ứng extension khi website chuyển sang dark mode riêng.
+- **Bảo toàn media:** Hoàn nguyên màu cho ảnh, video, SVG, canvas, iframe và ảnh nền phát hiện được trong inline style hoặc stylesheet.
+- **Hỗ trợ SPA:** Theo dõi thay đổi theme/hình ảnh liên quan và quét phần DOM thay đổi theo các lô lúc trình duyệt rảnh, thay vì quét lại toàn trang liên tục.
 - **Đồng bộ và dự phòng:** Lưu trong `chrome.storage.sync`, chuyển sang `chrome.storage.local` nếu sync không khả dụng.
 - **Kiểm tra cập nhật:** Kiểm tra GitHub Release stable khi cài/cập nhật extension, khi mở trình duyệt và mỗi ngày. Popup hiển thị trạng thái và liên kết tới bản phát hành; extension dạng unpacked vẫn cần người dùng tải và nạp lại thủ công.
 - **Kiểm thử website tự động:** Mở **Kiểm thử website** từ popup để kiểm tra trang sáng, trang có native dark mode và trang giao diện pha trộn. Cấu hình kiểm thử tạm thời theo từng tab, không được lưu lại.
@@ -51,6 +51,7 @@ Kết quả native dark phụ thuộc theme hiện tại, cookie và trạng th�
 | Trang sáng đối chứng | [Example Domain](https://example.com/), [W3C](https://www.w3.org/) |
 | Có native dark mode (cần bật theme trên website trước) | [GitHub](https://github.com/), [YouTube](https://www.youtube.com/), [Reddit](https://www.reddit.com/) |
 | Giao diện pha trộn sáng/tối | [Toolesh](https://toolesh.com/scribd-document-downloader/), [BrowserStack](https://www.browserstack.com/guide/how-to-test-apps-in-dark-mode) |
+| Kiểm thử ảnh nền | [CDKTDN](https://ahgm0.github.io/cdktdn-n3/) |
 
 ### Kiểm tra thủ công
 
@@ -58,6 +59,7 @@ Kết quả native dark phụ thuộc theme hiện tại, cookie và trạng th�
 - Bật dark theme gốc của một website và xác nhận popup báo extension đang bỏ qua.
 - Nếu một trang bị nhận diện nhầm là native dark, bật **Force Dark** cho hostname đó.
 - Chuyển theme ngay khi trang đang mở để kiểm tra khả năng xử lý SPA.
+- Chạy mục kiểm thử CDKTDN để kiểm tra phát hiện ảnh nền được khai báo trong stylesheet.
 
 ## Quyền riêng tư và permissions
 
@@ -84,6 +86,7 @@ smart-edge-dark-mode/
 │   ├── icon48.png
 │   └── icon128.png
 ├── background.js
+├── shared.js
 ├── content.js
 ├── dark.css
 ├── popup.html
@@ -97,16 +100,17 @@ smart-edge-dark-mode/
     ├── runner.css
     ├── runner.js
     ├── sites.json
+    ├── shared.test.js
     └── update-check.test.js
 ```
 
-Chạy kiểm thử cập nhật bằng lệnh `node --test tests/update-check.test.js`.
+Chạy các unit test bằng lệnh `node --test tests/*.test.js`.
 
 ## Giới hạn
 
 - Ghi đè khớp chính xác hostname: `www.example.com` và `example.com` là hai mục riêng.
 - Một số website yêu cầu đăng nhập hoặc lưu thiết lập theme thì mới hiển thị native dark mode.
-- CSS inversion là giải pháp tổng quát, gọn nhẹ; gradient, nội dung nhúng và layout đặc thù có thể cần ghi đè riêng theo site.
+- CSS inversion là giải pháp tổng quát, gọn nhẹ; ảnh nền pseudo-element, gradient, nội dung nhúng và layout đặc thù có thể cần ghi đè riêng theo site. Vùng có ảnh nền được phát hiện sẽ được bảo toàn cả khối, gồm nội dung chữ phủ lên ảnh.
 
 ## Thông tin repository GitHub
 

@@ -48,6 +48,13 @@
       "expected": "mixed-dark",
       "groupKey": "siteMixedGroup",
       "setupKey": "siteBrowserStackSetup"
+    },
+    {
+      "nameKey": "siteCdktdnName",
+      "url": "https://ahgm0.github.io/cdktdn-n3/",
+      "expected": "background-media",
+      "groupKey": "siteMixedGroup",
+      "setupKey": "siteCdktdnSetup"
     }
   ]
 }

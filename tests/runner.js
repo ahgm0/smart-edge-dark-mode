@@ -132,6 +132,17 @@ function evaluateExpectation(test, status) {
     };
   }
 
+  if (test.expected === "background-media") {
+    return {
+      passed: status.nativeDark === false
+        && status.applied === true
+        && status.protectedBackgrounds > 0,
+      detail: status.protectedBackgrounds > 0
+        ? window.localize("runnerBackgroundProtected", status.protectedBackgrounds)
+        : window.localize("runnerBackgroundMissing")
+    };
+  }
+
   return {
     passed: status.nativeDark === false
       && status.applied === true

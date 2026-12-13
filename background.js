@@ -1,51 +1,21 @@
+importScripts("shared.js");
+
 const SETTINGS_KEY = "smartEdgeDarkModeSettings";
 const STORAGE_AREA_KEY = "smartEdgeDarkModeStorageArea";
 const UPDATE_STATUS_KEY = "smartEdgeDarkModeUpdateStatus";
 const UPDATE_CHECK_ALARM = "smartEdgeDarkModeUpdateCheck";
 const UPDATE_CHECK_INTERVAL_MINUTES = 24 * 60;
-const RELEASE_API_URL = "https://api.github.com/repos/ahgm0/smart-edge-dark-mode/releases/latest";
 const DEFAULT_SETTINGS = {
-  mode: "auto",
-  autoStrategy: "system",
-  scheduleStart: "18:00",
-  scheduleEnd: "06:00",
+  ...SmartEdgeDarkMode.DEFAULT_SETTINGS,
   overrides: {}
 };
+const RELEASE_API_URL = SmartEdgeDarkMode.getReleaseApiUrl(
+  chrome.runtime.getManifest().homepage_url
+);
+let pendingSettingsBroadcast = null;
 
 function normalizeSettings(value) {
-  const source = value && typeof value === "object" ? value : {};
-  const overrides = {};
-
-  if (source.overrides && typeof source.overrides === "object") {
-    for (const [hostname, override] of Object.entries(source.overrides)) {
-      if (!hostname || !override || typeof override !== "object") {
-        continue;
-      }
-
-      const clean = {};
-      if (typeof override.enabled === "boolean") {
-        clean.enabled = override.enabled;
-      }
-      if (typeof override.forceDark === "boolean") {
-        clean.forceDark = override.forceDark;
-      }
-      if (Object.keys(clean).length > 0) {
-        overrides[hostname] = clean;
-      }
-    }
-  }
-
-  return {
-    mode: source.mode === "manual" ? "manual" : "auto",
-    autoStrategy: source.autoStrategy === "schedule" ? "schedule" : "system",
-    scheduleStart: isValidTime(source.scheduleStart) ? source.scheduleStart : DEFAULT_SETTINGS.scheduleStart,
-    scheduleEnd: isValidTime(source.scheduleEnd) ? source.scheduleEnd : DEFAULT_SETTINGS.scheduleEnd,
-    overrides
-  };
-}
-
-function isValidTime(value) {
-  return typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+  return SmartEdgeDarkMode.normalizeSettings(value);
 }
 
 async function getStorageArea() {
@@ -78,6 +48,7 @@ async function readSettings() {
 async function writeSettings(value) {
   const settings = normalizeSettings(value);
   const area = await getStorageArea();
+  pendingSettingsBroadcast = JSON.stringify(settings);
 
   try {
     await area.set({ [SETTINGS_KEY]: settings });
@@ -92,7 +63,7 @@ async function writeSettings(value) {
     });
   }
 
-  await broadcastSettings(settings);
+  await updateActiveTabs(settings);
   return settings;
 }
 
@@ -115,10 +86,10 @@ async function sendSettingsToTab(tabId, settings) {
   }
 }
 
-async function broadcastSettings(settings) {
+async function updateActiveTabs(settings) {
   let tabs;
   try {
-    tabs = await chrome.tabs.query({});
+    tabs = await chrome.tabs.query({ active: true });
   } catch (error) {
     console.error("Smart Edge Dark Mode could not list tabs for settings broadcast:", error);
     return;
@@ -127,6 +98,17 @@ async function broadcastSettings(settings) {
   await Promise.all(tabs
     .filter(tab => typeof tab.id === "number")
     .map(tab => sendSettingsToTab(tab.id, settings)));
+}
+
+async function updateActivatedTab(tabId) {
+  if (typeof tabId !== "number") {
+    return;
+  }
+  try {
+    await sendSettingsToTab(tabId, await readSettings());
+  } catch (error) {
+    console.error("Smart Edge Dark Mode could not refresh the active tab:", error);
+  }
 }
 
 function setBadge(tabId, enabled) {
@@ -298,6 +280,10 @@ chrome.alarms.onAlarm.addListener(alarm => {
   }
 });
 
+chrome.tabs.onActivated.addListener(activeInfo => {
+  void updateActivatedTab(activeInfo.tabId);
+});
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || typeof message.type !== "string") {
     return false;
@@ -357,7 +343,13 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     .then(area => {
       const selectedArea = area === chrome.storage.local ? "local" : "sync";
       if (areaName === selectedArea) {
-        return broadcastSettings(normalizeSettings(changes[SETTINGS_KEY].newValue));
+        const settings = normalizeSettings(changes[SETTINGS_KEY].newValue);
+        const serialized = JSON.stringify(settings);
+        if (serialized === pendingSettingsBroadcast) {
+          pendingSettingsBroadcast = null;
+          return;
+        }
+        return updateActiveTabs(settings);
       }
     })
     .catch(error => console.error("Smart Edge Dark Mode could not sync settings:", error));

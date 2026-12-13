@@ -206,6 +206,12 @@
   "runnerMixedMissing": {
     "message": "Không tìm thấy vùng màu hoặc nền tối cần bảo toàn."
   },
+  "runnerBackgroundProtected": {
+    "message": "Đã bảo vệ $1 vùng ảnh nền để tránh đảo màu lặp."
+  },
+  "runnerBackgroundMissing": {
+    "message": "Không tìm thấy vùng ảnh nền inline hoặc khai báo trong stylesheet."
+  },
   "runnerSetupLabel": {
     "message": "Thiết lập:"
   },
@@ -274,5 +280,11 @@
   },
   "siteBrowserStackSetup": {
     "message": "Trang có body trắng và header tối; từ dark trong URL không được kích hoạt nhận diện native dark."
+  },
+  "siteCdktdnName": {
+    "message": "Kiểm thử ảnh nền CDKTDN"
+  },
+  "siteCdktdnSetup": {
+    "message": "Kiểm tra ảnh nền giữ màu gốc trong khi nền trang được làm tối."
   }
 }

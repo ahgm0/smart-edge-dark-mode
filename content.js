@@ -1,17 +1,34 @@
 (() => {
-  const SETTINGS_KEY = "smartEdgeDarkModeSettings";
   const ACTIVE_ATTRIBUTE = "data-smart-edge-dark-mode";
   const PRESERVE_ATTRIBUTE = "data-sedm-preserve";
   const BORDER_ATTRIBUTE = "data-sedm-border";
+  const BACKGROUND_ATTRIBUTE = "data-sedm-background";
+  const THEME_ATTRIBUTES = [
+    "class",
+    "style",
+    "data-theme",
+    "data-color-mode",
+    "data-bs-theme",
+    "data-darkreader-mode"
+  ];
   let root = document.documentElement;
   let settings = null;
   let observer = null;
   let bodyObserver = null;
   let scheduleTimer = null;
-  let detectionTimer = null;
-  let visualProtectionsDirty = true;
+  let applyFrame = null;
+  let visualScanQueue = [];
+  let visualScanCurrent = null;
+  let visualScanScheduled = false;
+  let visualScanHandle = null;
+  let visualScanHandleType = null;
+  let visualScanPromise = Promise.resolve();
+  let resolveVisualScan = null;
+  let visualProtectionsInitialized = false;
+  let shouldApplyDarkMode = false;
+  let nativeDarkDetectionDirty = true;
+  let cachedNativeDark = false;
   let lastStatus = null;
-  let detectionQueued = false;
   const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
   function getRootElement() {
@@ -19,19 +36,8 @@
     return root;
   }
 
-  function isValidTime(value) {
-    return typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
-  }
-
   function cleanSettings(value) {
-    const source = value && typeof value === "object" ? value : {};
-    return {
-      mode: source.mode === "manual" ? "manual" : "auto",
-      autoStrategy: source.autoStrategy === "schedule" ? "schedule" : "system",
-      scheduleStart: isValidTime(source.scheduleStart) ? source.scheduleStart : "18:00",
-      scheduleEnd: isValidTime(source.scheduleEnd) ? source.scheduleEnd : "06:00",
-      overrides: source.overrides && typeof source.overrides === "object" ? source.overrides : {}
-    };
+    return SmartEdgeDarkMode.normalizeSettings(value);
   }
 
   function hasDarkMarker(element) {
@@ -57,149 +63,239 @@
     return classValue.split(/\s+/).some(className => darkThemeClassPattern.test(className));
   }
 
-  function parseColor(color) {
-    const match = color && color.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i);
-    if (!match) {
-      return null;
-    }
+  const getColorDetails = SmartEdgeDarkMode.getColorDetails;
+  const isDarkColor = SmartEdgeDarkMode.isDarkColor;
 
-    const alphaText = match[4];
-    const alpha = alphaText
-      ? (alphaText.endsWith("%") ? Number(alphaText.slice(0, -1)) / 100 : Number(alphaText))
-      : 1;
-    if (!Number.isFinite(alpha) || alpha <= 0) {
-      return null;
-    }
-
-    return [Number(match[1]), Number(match[2]), Number(match[3])];
-  }
-
-  function getColorDetails(color) {
-    const match = color && color.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i);
-    if (!match) {
-      return null;
-    }
-
-    const alphaText = match[4];
-    const alpha = alphaText
-      ? (alphaText.endsWith("%") ? Number(alphaText.slice(0, -1)) / 100 : Number(alphaText))
-      : 1;
-    const rgb = [Number(match[1]), Number(match[2]), Number(match[3])];
-    if (!Number.isFinite(alpha) || alpha <= 0 || rgb.some(channel => !Number.isFinite(channel))) {
-      return null;
-    }
-
-    const maximum = Math.max(...rgb);
-    const minimum = Math.min(...rgb);
-    const luminance = rgb
-      .map(channel => {
-        const normalized = channel / 255;
-        return normalized <= 0.04045
-          ? normalized / 12.92
-          : Math.pow((normalized + 0.055) / 1.055, 2.4);
-      })
-      .reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
-    return {
-      alpha,
-      saturation: maximum === 0 ? 0 : (maximum - minimum) / maximum,
-      brightness: maximum / 255,
-      luminance
-    };
-  }
-
-  function isDarkColor(color) {
-    const rgb = parseColor(color);
-    if (!rgb) {
-      return false;
-    }
-
-    const luminance = rgb
-      .map(channel => {
-        const normalized = channel / 255;
-        return normalized <= 0.04045
-          ? normalized / 12.92
-          : Math.pow((normalized + 0.055) / 1.055, 2.4);
-      })
-      .reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
-    return luminance < 0.18;
-  }
-
-  function clearVisualProtections() {
-    document.querySelectorAll(`[${PRESERVE_ATTRIBUTE}], [${BORDER_ATTRIBUTE}]`).forEach(element => {
-      element.removeAttribute(PRESERVE_ATTRIBUTE);
-      element.removeAttribute(BORDER_ATTRIBUTE);
-    });
-  }
-
-  function refreshVisualProtections() {
-    const rootElement = getRootElement();
-    const body = document.body;
-    if (!rootElement || !body) {
+  function clearVisualProtections(scope = document.documentElement) {
+    if (!scope) {
       return;
     }
 
-    const wasActive = rootElement.getAttribute(ACTIVE_ATTRIBUTE) === "on";
-    if (wasActive) {
-      rootElement.removeAttribute(ACTIVE_ATTRIBUTE);
+    const selector = `[${PRESERVE_ATTRIBUTE}], [${BORDER_ATTRIBUTE}], [${BACKGROUND_ATTRIBUTE}]`;
+    if (scope.nodeType === 1 && scope.matches(selector)) {
+      scope.removeAttribute(PRESERVE_ATTRIBUTE);
+      scope.removeAttribute(BORDER_ATTRIBUTE);
+      scope.removeAttribute(BACKGROUND_ATTRIBUTE);
     }
-    clearVisualProtections();
+    scope.querySelectorAll(selector).forEach(element => {
+      element.removeAttribute(PRESERVE_ATTRIBUTE);
+      element.removeAttribute(BORDER_ATTRIBUTE);
+      element.removeAttribute(BACKGROUND_ATTRIBUTE);
+    });
+  }
 
-    const walker = document.createTreeWalker(body, NodeFilter.SHOW_ELEMENT);
+  function finishVisualScan() {
+    visualScanCurrent = null;
+    visualScanScheduled = false;
+    visualScanHandle = null;
+    visualScanHandleType = null;
+    visualProtectionsInitialized = shouldApplyDarkMode;
+    if (shouldApplyDarkMode) {
+      getRootElement().setAttribute(ACTIVE_ATTRIBUTE, "on");
+    }
+    if (resolveVisualScan) {
+      resolveVisualScan();
+      resolveVisualScan = null;
+    }
+    if (settings) {
+      reportStatus(currentStatus());
+    }
+  }
+
+  function cancelVisualScan() {
+    visualScanQueue = [];
+    visualScanCurrent = null;
+    if (visualScanScheduled && visualScanHandle !== null) {
+      if (visualScanHandleType === "idle" && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(visualScanHandle);
+      } else if (visualScanHandleType === "timeout") {
+        clearTimeout(visualScanHandle);
+      }
+    }
+    visualScanScheduled = false;
+    visualScanHandle = null;
+    visualScanHandleType = null;
+    visualProtectionsInitialized = false;
+    if (resolveVisualScan) {
+      resolveVisualScan();
+      resolveVisualScan = null;
+    }
+  }
+
+  function clearDescendantProtections(element) {
+    element.querySelectorAll(
+      `[${PRESERVE_ATTRIBUTE}], [${BORDER_ATTRIBUTE}], [${BACKGROUND_ATTRIBUTE}]`
+    ).forEach(descendant => {
+      descendant.removeAttribute(PRESERVE_ATTRIBUTE);
+      descendant.removeAttribute(BORDER_ATTRIBUTE);
+      descendant.removeAttribute(BACKGROUND_ATTRIBUTE);
+    });
+  }
+
+  function getBackgroundProtectionTarget(element, style) {
+    if (style.position !== "absolute" && style.position !== "fixed") {
+      return element;
+    }
+
+    const elementRect = element.getBoundingClientRect();
+    let ancestor = element.parentElement;
+    while (ancestor && ancestor !== document.documentElement) {
+      const ancestorStyle = getComputedStyle(ancestor);
+      if (ancestorStyle.position !== "static") {
+        const ancestorRect = ancestor.getBoundingClientRect();
+        const widthTolerance = Math.max(8, elementRect.width * 0.05);
+        const heightTolerance = Math.max(8, elementRect.height * 0.05);
+        if (Math.abs(ancestorRect.width - elementRect.width) <= widthTolerance
+          && Math.abs(ancestorRect.height - elementRect.height) <= heightTolerance) {
+          return ancestor;
+        }
+      }
+      ancestor = ancestor.parentElement;
+    }
+    return element;
+  }
+
+  function processVisualProtectionElement(element) {
+    element.removeAttribute(PRESERVE_ATTRIBUTE);
+    element.removeAttribute(BORDER_ATTRIBUTE);
+    element.removeAttribute(BACKGROUND_ATTRIBUTE);
+    if (element.matches("img, video, picture, canvas, svg, iframe, script, style")) {
+      return;
+    }
+    if (element.parentElement
+      && element.parentElement.closest(
+        `[${PRESERVE_ATTRIBUTE}="on"], [${BACKGROUND_ATTRIBUTE}="on"]`
+      )) {
+      return;
+    }
+
+    let style;
+    try {
+      style = getComputedStyle(element);
+    } catch {
+      return;
+    }
+
+    if (style.backgroundImage && style.backgroundImage !== "none") {
+      const target = getBackgroundProtectionTarget(element, style);
+      target.setAttribute(BACKGROUND_ATTRIBUTE, "on");
+      clearDescendantProtections(target);
+      return;
+    }
+    if (element === document.body) {
+      return;
+    }
+
+    const background = getColorDetails(style.backgroundColor);
+    if (background
+      && background.alpha >= 0.65
+      && (background.saturation >= 0.42 || background.luminance < 0.18)) {
+      element.setAttribute(PRESERVE_ATTRIBUTE, "on");
+      clearDescendantProtections(element);
+      return;
+    }
+
+    const hasVisibleBorder = ["Top", "Right", "Bottom", "Left"].some(side => {
+      const width = Number.parseFloat(style[`border${side}Width`]);
+      const color = getColorDetails(style[`border${side}Color`]);
+      return width > 0
+        && color
+        && color.alpha >= 0.7
+        && color.saturation <= 0.12
+        && color.brightness >= 0.72;
+    });
+    if (hasVisibleBorder) {
+      element.setAttribute(BORDER_ATTRIBUTE, "on");
+    }
+  }
+
+  function scheduleVisualScan() {
+    if (visualScanScheduled) {
+      return;
+    }
+    visualScanScheduled = true;
+    if (typeof window.requestIdleCallback === "function") {
+      visualScanHandleType = "idle";
+      visualScanHandle = window.requestIdleCallback(processVisualScan, { timeout: 100 });
+    } else {
+      visualScanHandleType = "timeout";
+      visualScanHandle = window.setTimeout(
+        () => processVisualScan({ didTimeout: true, timeRemaining: () => 10 }),
+        0
+      );
+    }
+  }
+
+  function processVisualScan(deadline) {
+    visualScanScheduled = false;
+    visualScanHandle = null;
+    visualScanHandleType = null;
+    if (!shouldApplyDarkMode) {
+      cancelVisualScan();
+      return;
+    }
+
     let visited = 0;
-    let element = walker.nextNode();
-    while (element && visited < 1800) {
+    while (visited < 80 && (deadline.didTimeout || deadline.timeRemaining() > 2)) {
+      if (!visualScanCurrent) {
+        const scope = visualScanQueue.shift();
+        if (!scope) {
+          finishVisualScan();
+          return;
+        }
+        if (!scope.isConnected) {
+          continue;
+        }
+        const walker = document.createTreeWalker(scope, NodeFilter.SHOW_ELEMENT);
+        visualScanCurrent = {
+          walker,
+          next: scope
+        };
+      }
+
+      const scan = visualScanCurrent;
+      if (!scan.next) {
+        visualScanCurrent = null;
+        continue;
+      }
+      const element = scan.next;
+      scan.next = scan.walker.nextNode();
+      processVisualProtectionElement(element);
       visited += 1;
-      if (element.parentElement && element.parentElement.closest(`[${PRESERVE_ATTRIBUTE}="on"]`)) {
-        element = walker.nextNode();
-        continue;
-      }
-      if (element.matches("img, video, picture, canvas, svg, iframe, script, style")) {
-        element = walker.nextNode();
-        continue;
-      }
+    }
 
-      let style;
-      try {
-        style = getComputedStyle(element);
-      } catch {
-        element = walker.nextNode();
-        continue;
-      }
+    if (visualScanCurrent || visualScanQueue.length > 0) {
+      scheduleVisualScan();
+    } else {
+      finishVisualScan();
+    }
+  }
 
-      const background = getColorDetails(style.backgroundColor);
-      if (background
-        && background.alpha >= 0.65
-        && (background.saturation >= 0.42 || background.luminance < 0.18)) {
-        element.setAttribute(PRESERVE_ATTRIBUTE, "on");
-        element = walker.nextNode();
-        continue;
-      }
-
-      const hasVisibleBorder = ["Top", "Right", "Bottom", "Left"].some(side => {
-        const width = Number.parseFloat(style[`border${side}Width`]);
-        const color = getColorDetails(style[`border${side}Color`]);
-        return width > 0
-          && color
-          && color.alpha >= 0.7
-          && color.saturation <= 0.12
-          && color.brightness >= 0.72;
+  function queueVisualProtectionScan(scope) {
+    if (!scope || scope.nodeType !== 1 || !shouldApplyDarkMode) {
+      return;
+    }
+    if (!resolveVisualScan) {
+      visualScanPromise = new Promise(resolve => {
+        resolveVisualScan = resolve;
       });
-      if (hasVisibleBorder) {
-        element.setAttribute(BORDER_ATTRIBUTE, "on");
-      }
-      element = walker.nextNode();
     }
+    if (visualScanQueue.some(queued => queued === scope || queued.contains(scope))) {
+      return;
+    }
+    visualScanQueue = visualScanQueue.filter(queued => !scope.contains(queued));
+    visualScanQueue.push(scope);
+    scheduleVisualScan();
+  }
 
-    if (wasActive) {
-      rootElement.setAttribute(ACTIVE_ATTRIBUTE, "on");
-    }
-    visualProtectionsDirty = false;
+  function waitForVisualScan() {
+    return visualScanPromise;
   }
 
   function detectNativeDarkMode() {
     const rootElement = getRootElement();
-    if (!rootElement) {
-      return false;
+    if (!rootElement || !nativeDarkDetectionDirty) {
+      return cachedNativeDark;
     }
 
     const wasActive = rootElement.getAttribute(ACTIVE_ATTRIBUTE) === "on";
@@ -228,7 +324,9 @@
     if (wasActive) {
       rootElement.setAttribute(ACTIVE_ATTRIBUTE, "on");
     }
-    return markerFound || colorSchemeFound || darkBackgroundFound;
+    cachedNativeDark = markerFound || colorSchemeFound || darkBackgroundFound;
+    nativeDarkDetectionDirty = false;
+    return cachedNativeDark;
   }
 
   function scheduleIsActive(now) {
@@ -274,7 +372,8 @@
   function getVisualProtectionCounts() {
     return {
       protectedRegions: document.querySelectorAll(`[${PRESERVE_ATTRIBUTE}="on"]`).length,
-      protectedBorders: document.querySelectorAll(`[${BORDER_ATTRIBUTE}="on"]`).length
+      protectedBorders: document.querySelectorAll(`[${BORDER_ATTRIBUTE}="on"]`).length,
+      protectedBackgrounds: document.querySelectorAll(`[${BACKGROUND_ATTRIBUTE}="on"]`).length
     };
   }
 
@@ -289,24 +388,23 @@
     const forceDark = override.forceDark === true;
     const nativeDark = detectNativeDarkMode();
     const shouldApply = enabled && (forceDark || !nativeDark);
+    shouldApplyDarkMode = shouldApply;
 
     if (shouldApply) {
-      if (rootElement.getAttribute(ACTIVE_ATTRIBUTE) !== "on") {
-        visualProtectionsDirty = true;
+      if (visualProtectionsInitialized) {
+        rootElement.setAttribute(ACTIVE_ATTRIBUTE, "on");
+      } else if (document.body && !resolveVisualScan) {
+        queueVisualProtectionScan(document.body);
       }
-      if (visualProtectionsDirty) {
-        refreshVisualProtections();
-      }
-      rootElement.setAttribute(ACTIVE_ATTRIBUTE, "on");
     } else {
       rootElement.removeAttribute(ACTIVE_ATTRIBUTE);
+      cancelVisualScan();
       clearVisualProtections();
-      visualProtectionsDirty = true;
     }
 
     reportStatus({
       enabled,
-      applied: shouldApply,
+      applied: rootElement.getAttribute(ACTIVE_ATTRIBUTE) === "on",
       nativeDark,
       skipped: enabled && nativeDark && !forceDark,
       forced: forceDark,
@@ -317,15 +415,20 @@
   }
 
   function queueApply() {
-    if (detectionQueued || detectionTimer !== null) {
+    if (applyFrame !== null) {
       return;
     }
-    detectionQueued = true;
-    detectionTimer = setTimeout(() => {
-      detectionTimer = null;
-      detectionQueued = false;
-      applySettings();
-    }, 250);
+    if (typeof window.requestAnimationFrame === "function") {
+      applyFrame = window.requestAnimationFrame(() => {
+        applyFrame = null;
+        applySettings();
+      });
+    } else {
+      applyFrame = window.setTimeout(() => {
+        applyFrame = null;
+        applySettings();
+      }, 0);
+    }
   }
 
   function observeThemeAttributes(element) {
@@ -334,7 +437,7 @@
     }
     observer.observe(element, {
       attributes: true,
-      attributeOldValue: true
+      attributeFilter: THEME_ATTRIBUTES
     });
   }
 
@@ -345,39 +448,62 @@
     }
 
     observer = new MutationObserver(records => {
-      const relevant = records.some(record => {
+      let shouldApply = false;
+      for (const record of records) {
         if (record.type === "childList") {
-          return true;
+          record.addedNodes.forEach(node => {
+            if (node.nodeType === 1) {
+              queueVisualProtectionScan(node);
+            }
+          });
+          if (record.target === document.body || record.target === rootElement) {
+            nativeDarkDetectionDirty = true;
+            shouldApply = true;
+          }
+          continue;
         }
-        if (record.attributeName === ACTIVE_ATTRIBUTE) {
-          return false;
+
+        if (record.attributeName === "class" || record.attributeName === "style") {
+          if (record.target === rootElement || record.target === document.body) {
+            nativeDarkDetectionDirty = true;
+            queueVisualProtectionScan(document.body);
+            shouldApply = true;
+          } else {
+            queueVisualProtectionScan(record.target);
+          }
+        } else if (record.target === rootElement || record.target === document.body) {
+          nativeDarkDetectionDirty = true;
+          queueVisualProtectionScan(document.body);
+          shouldApply = true;
+        } else {
+          queueVisualProtectionScan(record.target);
         }
-        if (record.attributeName === PRESERVE_ATTRIBUTE || record.attributeName === BORDER_ATTRIBUTE) {
-          return false;
-        }
-        return record.attributeName === "class"
-          || record.attributeName === "style"
-          || record.attributeName.startsWith("data-");
-      });
-      if (relevant) {
-        visualProtectionsDirty = true;
+      }
+      if (shouldApply) {
         queueApply();
       }
     });
     observeThemeAttributes(rootElement);
-    observeThemeAttributes(document.body);
     if (document.body) {
-      observer.observe(document.body, { childList: true, subtree: true });
-    }
-
-    if (!document.body) {
+      observer.observe(document.body, {
+        attributes: true,
+        attributeFilter: THEME_ATTRIBUTES,
+        childList: true,
+        subtree: true
+      });
+    } else {
       bodyObserver = new MutationObserver(() => {
         if (document.body) {
-          observeThemeAttributes(document.body);
-          observer.observe(document.body, { childList: true, subtree: true });
+          observer.observe(document.body, {
+            attributes: true,
+            attributeFilter: THEME_ATTRIBUTES,
+            childList: true,
+            subtree: true
+          });
           bodyObserver.disconnect();
           bodyObserver = null;
-          visualProtectionsDirty = true;
+          nativeDarkDetectionDirty = true;
+          queueVisualProtectionScan(document.body);
           queueApply();
         }
       });
@@ -397,7 +523,6 @@
 
   function receiveSettings(value) {
     settings = cleanSettings(value);
-    visualProtectionsDirty = true;
     startObserver();
     applySettings();
   }
@@ -409,7 +534,10 @@
     if (message.type === "SEDM_SETTINGS_UPDATED" || message.type === "SEDM_UPDATE_SETTINGS") {
       receiveSettings(message.settings);
       if (message.type === "SEDM_UPDATE_SETTINGS") {
-        sendResponse({ ok: true, status: currentStatus() });
+        waitForVisualScan().then(() => {
+          sendResponse({ ok: true, status: currentStatus() });
+        });
+        return true;
       }
       return false;
     }
@@ -443,6 +571,7 @@
 
   function onColorSchemeChange() {
     if (settings && settings.mode === "auto" && settings.autoStrategy === "system") {
+      nativeDarkDetectionDirty = true;
       applySettings();
     }
   }
@@ -455,25 +584,20 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     startObserver();
-    visualProtectionsDirty = true;
     applySettings();
   }, { once: true });
   window.addEventListener("load", () => {
-    visualProtectionsDirty = true;
-    applySettings();
+    if (shouldApplyDarkMode && document.body) {
+      queueVisualProtectionScan(document.body);
+    }
   }, { once: true });
   window.addEventListener("pageshow", () => {
-    visualProtectionsDirty = true;
+    nativeDarkDetectionDirty = true;
     applySettings();
+    if (shouldApplyDarkMode && document.body) {
+      queueVisualProtectionScan(document.body);
+    }
   });
-  setTimeout(() => {
-    visualProtectionsDirty = true;
-    applySettings();
-  }, 500);
-  setTimeout(() => {
-    visualProtectionsDirty = true;
-    applySettings();
-  }, 1500);
 
   chrome.runtime.sendMessage({ type: "SEDM_GET_SETTINGS" }, response => {
     if (chrome.runtime.lastError) {

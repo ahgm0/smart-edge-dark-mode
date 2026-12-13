@@ -130,15 +130,11 @@ function renderUpdateStatus(updateStatus, currentVersion = elements.version.text
   if (updateStatus.status === "available") {
     elements.updateStatus.textContent =
       window.localize("updateAvailable", [updateStatus.latestVersion, currentVersion]);
-    try {
-      const releaseUrl = new URL(updateStatus.releaseUrl);
-      if (releaseUrl.protocol === "https:"
-        && releaseUrl.hostname === "github.com"
-        && releaseUrl.pathname.startsWith("/ahgm0/smart-edge-dark-mode/releases/tag/")) {
-        elements.updateLink.href = releaseUrl.href;
-        elements.updateLink.hidden = false;
-      }
-    } catch {
+    const homepageUrl = chrome.runtime.getManifest().homepage_url;
+    if (SmartEdgeDarkMode.isTrustedReleaseUrl(updateStatus.releaseUrl, homepageUrl)) {
+      elements.updateLink.href = new URL(updateStatus.releaseUrl).href;
+      elements.updateLink.hidden = false;
+    } else {
       elements.updateStatus.textContent = window.localize("updateBadLink");
     }
   } else if (updateStatus.status === "current") {
