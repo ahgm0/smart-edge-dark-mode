@@ -11,6 +11,8 @@
     "data-bs-theme",
     "data-darkreader-mode"
   ];
+  const VISUAL_SCAN_MAX_ELEMENTS = 80;
+  const VISUAL_SCAN_MAX_DURATION_MS = 4;
   let root = document.documentElement;
   let settings = null;
   let observer = null;
@@ -236,7 +238,10 @@
     }
 
     let visited = 0;
-    while (visited < 80 && (deadline.didTimeout || deadline.timeRemaining() > 2)) {
+    const scanStartedAt = performance.now();
+    while (visited < VISUAL_SCAN_MAX_ELEMENTS
+      && performance.now() - scanStartedAt < VISUAL_SCAN_MAX_DURATION_MS
+      && (deadline.didTimeout || deadline.timeRemaining() > 2)) {
       if (!visualScanCurrent) {
         const scope = visualScanQueue.shift();
         if (!scope) {
@@ -248,6 +253,7 @@
         }
         const walker = document.createTreeWalker(scope, NodeFilter.SHOW_ELEMENT);
         visualScanCurrent = {
+          scope,
           walker,
           next: scope
         };
@@ -279,6 +285,9 @@
       visualScanPromise = new Promise(resolve => {
         resolveVisualScan = resolve;
       });
+    }
+    if (visualScanCurrent && visualScanCurrent.scope === scope) {
+      return;
     }
     if (visualScanQueue.some(queued => queued === scope || queued.contains(scope))) {
       return;
@@ -391,9 +400,8 @@
     shouldApplyDarkMode = shouldApply;
 
     if (shouldApply) {
-      if (visualProtectionsInitialized) {
-        rootElement.setAttribute(ACTIVE_ATTRIBUTE, "on");
-      } else if (document.body && !resolveVisualScan) {
+      rootElement.setAttribute(ACTIVE_ATTRIBUTE, "on");
+      if (!visualProtectionsInitialized && document.body && !resolveVisualScan) {
         queueVisualProtectionScan(document.body);
       }
     } else {
@@ -591,10 +599,10 @@
       queueVisualProtectionScan(document.body);
     }
   }, { once: true });
-  window.addEventListener("pageshow", () => {
+  window.addEventListener("pageshow", event => {
     nativeDarkDetectionDirty = true;
     applySettings();
-    if (shouldApplyDarkMode && document.body) {
+    if (event.persisted && shouldApplyDarkMode && document.body) {
       queueVisualProtectionScan(document.body);
     }
   });

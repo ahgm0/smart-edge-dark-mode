@@ -1,0 +1,207 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+const vm = require("node:vm");
+
+const contentSource = fs.readFileSync(
+  path.join(__dirname, "..", "content.js"),
+  "utf8"
+);
+const sharedSource = fs.readFileSync(
+  path.join(__dirname, "..", "shared.js"),
+  "utf8"
+);
+
+function createElement(name, parentElement = null) {
+  const attributes = new Map();
+  const children = [];
+  return {
+    nodeType: 1,
+    tagName: name.toUpperCase(),
+    className: "",
+    parentElement,
+    isConnected: true,
+    append(child) {
+      children.push(child);
+    },
+    getAttribute(attribute) {
+      return attributes.get(attribute) || null;
+    },
+    hasAttribute(attribute) {
+      return attributes.has(attribute);
+    },
+    setAttribute(attribute, value) {
+      attributes.set(attribute, value);
+    },
+    removeAttribute(attribute) {
+      attributes.delete(attribute);
+    },
+    matches() {
+      return false;
+    },
+    closest() {
+      return null;
+    },
+    querySelectorAll() {
+      return [];
+    },
+    getBoundingClientRect() {
+      return { width: 100, height: 100 };
+    },
+    getChildren() {
+      return children;
+    }
+  };
+}
+
+function createHarness() {
+  const root = createElement("html");
+  const body = createElement("body", root);
+  const documentListeners = new Map();
+  const windowListeners = new Map();
+  const idleCallbacks = [];
+  let settingsCallback;
+  let computedStyleCalls = 0;
+  let clock = 0;
+
+  const document = {
+    documentElement: root,
+    body,
+    addEventListener(name, callback) {
+      documentListeners.set(name, callback);
+    },
+    querySelectorAll() {
+      return [];
+    },
+    createTreeWalker(scope) {
+      const children = scope.getChildren();
+      let index = 0;
+      return {
+        nextNode() {
+          return children[index++] || null;
+        }
+      };
+    }
+  };
+  const window = {
+    matchMedia() {
+      return { matches: true, addEventListener() {} };
+    },
+    requestIdleCallback(callback) {
+      idleCallbacks.push(callback);
+      return idleCallbacks.length;
+    },
+    cancelIdleCallback() {},
+    addEventListener(name, callback) {
+      windowListeners.set(name, callback);
+    },
+    performance: {
+      now() {
+        clock += 1;
+        return clock;
+      }
+    }
+  };
+  const chrome = {
+    runtime: {
+      lastError: null,
+      onMessage: { addListener() {} },
+      sendMessage(message, callback) {
+        if (message.type === "SEDM_GET_SETTINGS") {
+          settingsCallback = callback;
+        } else if (callback) {
+          callback();
+        }
+      }
+    }
+  };
+  class MutationObserver {
+    observe() {}
+    disconnect() {}
+  }
+  const context = {
+    NodeFilter: { SHOW_ELEMENT: 1 },
+    MutationObserver,
+    URL,
+    chrome,
+    clearInterval() {},
+    clearTimeout() {},
+    document,
+    getComputedStyle() {
+      computedStyleCalls += 1;
+      return {
+        colorScheme: "light",
+        backgroundColor: "rgba(0, 0, 0, 0)",
+        backgroundImage: "none",
+        position: "static",
+        borderTopWidth: "0px",
+        borderRightWidth: "0px",
+        borderBottomWidth: "0px",
+        borderLeftWidth: "0px",
+        borderTopColor: "rgba(0, 0, 0, 0)",
+        borderRightColor: "rgba(0, 0, 0, 0)",
+        borderBottomColor: "rgba(0, 0, 0, 0)",
+        borderLeftColor: "rgba(0, 0, 0, 0)"
+      };
+    },
+    location: { hostname: "example.com" },
+    performance: window.performance,
+    setInterval() {
+      return 1;
+    },
+    setTimeout() {
+      return 1;
+    },
+    window
+  };
+
+  vm.runInNewContext(sharedSource, context);
+  vm.runInNewContext(contentSource, context);
+
+  return {
+    body,
+    computedStyleCalls: () => computedStyleCalls,
+    documentListeners,
+    idleCallbacks,
+    root,
+    respondWithSettings() {
+      settingsCallback({ ok: true, settings: context.SmartEdgeDarkMode.DEFAULT_SETTINGS });
+    },
+    windowListeners
+  };
+}
+
+test("activates dark mode before the initial visual scan finishes", () => {
+  const harness = createHarness();
+  harness.respondWithSettings();
+
+  assert.equal(harness.root.getAttribute("data-smart-edge-dark-mode"), "on");
+  assert.equal(harness.idleCallbacks.length, 1);
+});
+
+test("limits timeout scan work and rescans only when restored from back-forward cache", () => {
+  const harness = createHarness();
+  for (let index = 0; index < 20; index += 1) {
+    harness.body.append(createElement("div", harness.body));
+  }
+  harness.respondWithSettings();
+
+  const styleCallsBeforeScan = harness.computedStyleCalls();
+  const firstScan = harness.idleCallbacks.shift();
+  firstScan({ didTimeout: true, timeRemaining: () => 10 });
+  const callsDuringFirstBatch = harness.computedStyleCalls() - styleCallsBeforeScan;
+
+  assert.ok(callsDuringFirstBatch > 0);
+  assert.ok(callsDuringFirstBatch <= 4);
+  assert.ok(harness.idleCallbacks.length > 0);
+
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+  harness.windowListeners.get("pageshow")({ persisted: false });
+  assert.equal(harness.idleCallbacks.length, 0);
+
+  harness.windowListeners.get("pageshow")({ persisted: true });
+  assert.equal(harness.idleCallbacks.length, 1);
+});

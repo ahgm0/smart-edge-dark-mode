@@ -4,7 +4,7 @@
 
 Extension Microsoft Edge gọn nhẹ, sử dụng Manifest V3. Extension làm tối các website sáng, đồng thời cố gắng giữ nguyên dark mode có sẵn, màu nhấn, media và độ rõ của đường viền.
 
-**Phiên bản hiện tại:** `1.4.0`
+**Phiên bản hiện tại:** `1.4.1`
 
 **Thư viện phụ thuộc:** Không có
 
@@ -18,7 +18,7 @@ Extension Microsoft Edge gọn nhẹ, sử dụng Manifest V3. Extension làm t�
 - **Bảo vệ theme có sẵn:** Kiểm tra thuộc tính/class theme phổ biến, `color-scheme` và độ sáng nền thực tế của `<html>/<body>`. Nhận diện class theo token để tránh nhầm slug nội dung như `how-to-test-apps-in-dark-mode`.
 - **Xử lý giao diện pha trộn:** Giữ nguyên vùng có nền tối cục bộ hoặc màu bão hòa, làm tối phần sáng và tăng tương phản cho viền trung tính sáng.
 - **Bảo toàn media:** Hoàn nguyên màu cho ảnh, video, SVG, canvas, iframe và ảnh nền phát hiện được trong inline style hoặc stylesheet.
-- **Hỗ trợ SPA:** Theo dõi thay đổi theme/hình ảnh liên quan và quét phần DOM thay đổi theo các lô lúc trình duyệt rảnh, thay vì quét lại toàn trang liên tục.
+- **Khởi động nhanh và hỗ trợ SPA:** Bật dark mode ngay khi có settings, sau đó quét vùng cần bảo vệ theo các lô ngắn lúc trình duyệt rảnh; theo dõi thay đổi theme/hình ảnh liên quan mà không quét lại toàn trang liên tục.
 - **Đồng bộ và dự phòng:** Lưu trong `chrome.storage.sync`, chuyển sang `chrome.storage.local` nếu sync không khả dụng.
 - **Kiểm tra cập nhật:** Kiểm tra GitHub Release stable khi cài/cập nhật extension, khi mở trình duyệt và mỗi ngày. Popup hiển thị trạng thái và liên kết tới bản phát hành; extension dạng unpacked vẫn cần người dùng tải và nạp lại thủ công.
 - **Kiểm thử website tự động:** Mở **Kiểm thử website** từ popup để kiểm tra trang sáng, trang có native dark mode và trang giao diện pha trộn. Cấu hình kiểm thử tạm thời theo từng tab, không được lưu lại.

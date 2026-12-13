@@ -4,7 +4,7 @@
 
 A lightweight Microsoft Edge extension built with Manifest V3. It darkens bright websites while trying to preserve native dark themes, colorful UI, media, and readable borders.
 
-**Current version:** `1.4.0`
+**Current version:** `1.4.1`
 
 **Dependencies:** None
 
@@ -18,7 +18,7 @@ A lightweight Microsoft Edge extension built with Manifest V3. It darkens bright
 - **Native-theme protection:** Check common theme attributes/classes, computed `color-scheme`, and root/body background luminance. Theme class matching avoids false positives from unrelated slugs such as `how-to-test-apps-in-dark-mode`.
 - **Mixed-theme handling:** Preserve locally dark or saturated color regions while darkening bright areas; improve the contrast of light neutral borders.
 - **Media protection:** Restore the original colors of images, video, SVG, canvas, iframes, and detected inline or stylesheet-defined background images.
-- **SPA support:** Watch relevant theme and visual changes, then scan changed subtrees in idle-time batches instead of repeatedly rescanning the whole page.
+- **Responsive startup and SPA support:** Apply dark mode as soon as settings are available, then scan visual protections in short idle-time batches; watch relevant theme and visual changes without repeatedly rescanning the whole page.
 - **Sync and fallback:** Store settings in `chrome.storage.sync`, falling back to `chrome.storage.local` if sync storage is unavailable.
 - **Update checks:** Check the latest stable GitHub Release on installation, browser startup, and daily. The popup shows whether an update is available and links to the release; unpacked extensions still require a manual download and reload.
 - **Automated live-site checks:** Open the popup's **Test websites** page to check light sites, native-dark-capable sites, and mixed-theme pages. Temporary test overrides are applied per tab and are not saved.

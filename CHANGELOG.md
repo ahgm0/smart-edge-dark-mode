@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.4.1] - 2026-12-13
+
+### Fixed
+
+- Activate the dark filter as soon as settings are available instead of waiting for the full visual-protection scan.
+- Limit each visual scan callback to a short time budget and avoid repeating the initial full scan on `pageshow`.
+- Bump the extension version for startup flicker and scan-budget improvements.
+
+### Added
+
+- Add regression tests for early dark-mode activation, scan time budgeting, and back-forward-cache rescans.
+
 ## [1.4.0] - 2026-12-13
 
 ### Fixed
