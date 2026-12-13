@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.2] - 2026-12-13
+
+### Fixed
+
+- Version the JavaScript and CSS URLs so browsers load updated release-check behavior after deployment.
+
 ## [1.2.1] - 2026-12-13
 
 ### Fixed

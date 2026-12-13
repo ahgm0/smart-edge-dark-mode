@@ -28,7 +28,7 @@ const translations = {
     privacyPointThree: "Open source code", closingLabel: "A SMALL CHANGE TO YOUR EVERYDAY",
     closingTitle: 'Give your eyes a <span class="serif-accent">softer place</span> to land.',
     closingCta: "Get Smart Edge Dark Mode", closingFoot: "Free to use · Built for Microsoft Edge · No account needed",
-    footerText: "A calmer web, one page at a time.", footerGitHub: "GitHub", footerVersion: "Website version 1.2.1",
+    footerText: "A calmer web, one page at a time.", footerGitHub: "GitHub", footerVersion: "Website version 1.2.2",
     releaseChecking: "Checking the latest stable release…", releaseAvailable: "Latest stable release: {version}",
     releaseCheckFailed: "Couldn't check the latest release. Try again later or ",
     releaseFallbackLink: "open GitHub Releases"
@@ -62,7 +62,7 @@ const translations = {
     privacyPointThree: "Mã nguồn mở", closingLabel: "MỘT THAY ĐỔI NHỎ MỖI NGÀY",
     closingTitle: 'Cho đôi mắt một <span class="serif-accent">không gian dịu hơn.</span>',
     closingCta: "Tải Smart Edge Dark Mode", closingFoot: "Miễn phí · Dành cho Microsoft Edge · Không cần tài khoản",
-    footerText: "Lướt web dịu mắt hơn, từng trang một.", footerGitHub: "GitHub", footerVersion: "Phiên bản website 1.2.1",
+    footerText: "Lướt web dịu mắt hơn, từng trang một.", footerGitHub: "GitHub", footerVersion: "Phiên bản website 1.2.2",
     releaseChecking: "Đang kiểm tra bản stable mới nhất…", releaseAvailable: "Bản stable mới nhất: {version}",
     releaseCheckFailed: "Không thể kiểm tra bản mới nhất. Hãy thử lại sau hoặc ",
     releaseFallbackLink: "mở GitHub Releases"
