@@ -58,7 +58,9 @@ h1, h2, h3, p { margin-top: 0; }
 .release-download[aria-disabled="true"] { cursor: wait; opacity: .65; }
 .release-fallback { margin-left: 4px; color: #d1c4ff; text-decoration: underline; text-underline-offset: 2px; }
 .hero-note { display: flex; align-items: center; gap: 9px; margin-top: 32px; color: #828391; font-size: 11px; }
+.hero-note:last-child { display: flex; align-items: center; gap: 9px; margin-top: 5px; color: #828391; font-size: 11px; }
 .edge-icon { display: grid; width: 17px; height: 17px; place-items: center; border-radius: 50%; background: linear-gradient(140deg,#53d5bd,#258cd5 52%,#6246ce); color: white; font-family: Georgia,serif; font-size: 13px; font-weight: 700; }
+.chromium-icon { width: 17px; height: 17px; border-radius: 50%; background: linear-gradient(140deg,#53d5bd,#258cd5 52%,#6246ce); }
 
 .hero-art { position: relative; display: flex; min-height: 436px; align-items: center; justify-content: center; }
 .ambient { position: absolute; border-radius: 50%; filter: blur(1px); pointer-events: none; }

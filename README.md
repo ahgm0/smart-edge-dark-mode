@@ -17,4 +17,4 @@ Open `index.html` in a browser, or serve this directory with any static file ser
 
 ## Version
 
-Website version: `1.2.2` (see [VERSION](VERSION) and [CHANGELOG.md](CHANGELOG.md)).
+Website version: `1.2.3` (see [VERSION](VERSION) and [CHANGELOG.md](CHANGELOG.md)).

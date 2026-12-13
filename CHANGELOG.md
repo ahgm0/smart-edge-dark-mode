@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.3] - 2026-12-13
+
+### Changed
+
+- Add other chromium browers sentence.
+
 ## [1.2.2] - 2026-12-13
 
 ### Fixed
