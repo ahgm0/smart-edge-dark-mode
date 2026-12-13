@@ -13,6 +13,7 @@ const sharedSource = fs.readFileSync(
   "utf8"
 );
 const UPDATE_STATUS_KEY = "smartEdgeDarkModeUpdateStatus";
+const SETTINGS_CACHE_KEY = "smartEdgeDarkModeSettingsCache";
 
 function createHarness(fetchImplementation, activeTabs = []) {
   const messageListeners = [];
@@ -31,7 +32,7 @@ function createHarness(fetchImplementation, activeTabs = []) {
   const chrome = {
     runtime: {
       getManifest: () => ({
-        version: "1.4.1",
+        version: "1.4.2",
         homepage_url: "https://github.com/ahgm0/smart-edge-dark-mode"
       }),
       onInstalled: { addListener() {} },
@@ -151,12 +152,24 @@ test("checks for updates when the popup requests a missing or stale status", asy
 });
 
 test("reports the installed version as current when it matches the latest release", async () => {
-  const harness = createHarness(async () => releaseResponse("1.4.1"));
+  const harness = createHarness(async () => releaseResponse("1.4.2"));
 
   const response = await harness.sendMessage({ type: "SEDM_CHECK_FOR_UPDATES" });
 
   assert.equal(response.ok, true);
   assert.equal(response.updateStatus.status, "current");
+});
+
+test("serves settings and writes a local startup snapshot", async () => {
+  const harness = createHarness(async () => releaseResponse("1.4.2"));
+
+  const response = await harness.sendMessage({ type: "SEDM_GET_SETTINGS" });
+
+  assert.equal(response.ok, true);
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(harness.storedValues[SETTINGS_CACHE_KEY])),
+    JSON.parse(JSON.stringify(response.settings))
+  );
 });
 
 test("reports an unavailable release separately from a failed check", async () => {
@@ -190,6 +203,10 @@ test("updates active tabs on save and inactive tabs on activation", async () => 
 
   assert.equal(response.ok, true);
   assert.deepEqual(harness.sentTabMessages.map(message => message.tabId), [3, 4]);
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(harness.storedValues[SETTINGS_CACHE_KEY])),
+    JSON.parse(JSON.stringify(response.settings))
+  );
 
   harness.sentTabMessages.length = 0;
   harness.notifySettingsChanged(response.settings);

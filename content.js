@@ -1,4 +1,5 @@
 (() => {
+  const SETTINGS_CACHE_KEY = "smartEdgeDarkModeSettingsCache";
   const ACTIVE_ATTRIBUTE = "data-smart-edge-dark-mode";
   const PRESERVE_ATTRIBUTE = "data-sedm-preserve";
   const BORDER_ATTRIBUTE = "data-sedm-border";
@@ -535,6 +536,40 @@
     applySettings();
   }
 
+  function requestSettingsFromBackground() {
+    chrome.runtime.sendMessage({ type: "SEDM_GET_SETTINGS" }, response => {
+      if (chrome.runtime.lastError) {
+        console.error("Smart Edge Dark Mode could not load settings:", chrome.runtime.lastError.message);
+        return;
+      }
+      if (response && response.ok) {
+        receiveSettings(response.settings);
+      } else if (response && response.error) {
+        console.error("Smart Edge Dark Mode could not load settings:", response.error);
+      }
+    });
+  }
+
+  function loadSettings() {
+    chrome.storage.local.get(SETTINGS_CACHE_KEY, stored => {
+      if (chrome.runtime.lastError) {
+        console.error(
+          "Smart Edge Dark Mode could not read cached settings; requesting settings from the service worker:",
+          chrome.runtime.lastError.message
+        );
+        requestSettingsFromBackground();
+        return;
+      }
+
+      const cachedSettings = stored && stored[SETTINGS_CACHE_KEY];
+      if (cachedSettings) {
+        receiveSettings(cachedSettings);
+      } else {
+        requestSettingsFromBackground();
+      }
+    });
+  }
+
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!message || typeof message.type !== "string") {
       return false;
@@ -607,15 +642,5 @@
     }
   });
 
-  chrome.runtime.sendMessage({ type: "SEDM_GET_SETTINGS" }, response => {
-    if (chrome.runtime.lastError) {
-      console.error("Smart Edge Dark Mode could not load settings:", chrome.runtime.lastError.message);
-      return;
-    }
-    if (response && response.ok) {
-      receiveSettings(response.settings);
-    } else if (response && response.error) {
-      console.error("Smart Edge Dark Mode could not load settings:", response.error);
-    }
-  });
+  loadSettings();
 })();

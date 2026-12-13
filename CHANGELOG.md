@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.4.2] - 2026-12-13
+
+### Fixed
+
+- Read a local settings snapshot before falling back to the service worker, reducing the asynchronous work before dark mode can activate.
+- Keep the startup snapshot current after settings saves and sync-storage changes.
+- Bump the extension version for faster settings initialization.
+
+### Added
+
+- Add regression tests for cached settings startup, service-worker fallback, and snapshot refresh.
+
 ## [1.4.1] - 2026-12-13
 
 ### Fixed

@@ -4,7 +4,7 @@
 
 A lightweight Microsoft Edge extension built with Manifest V3. It darkens bright websites while trying to preserve native dark themes, colorful UI, media, and readable borders.
 
-**Current version:** `1.4.1`
+**Current version:** `1.4.2`
 
 **Dependencies:** None
 
@@ -66,7 +66,7 @@ Native-dark results depend on the site's current theme, cookies, and sign-in sta
 - The extension has no analytics or extension-operated server. It reads page theme signals and adjusts the page locally.
 - Update checks contact the public GitHub Releases API for this repository only. They do not send visited URLs, hostnames, settings, or other browsing data. The extension does not download or install code automatically.
 - The interface language follows Edge's UI locale by default; a manual language choice is stored locally and is not transmitted.
-- Settings (mode, schedule, and hostname overrides) are stored with Edge/Chrome extension storage: sync storage when available, otherwise local storage.
+- Settings (mode, schedule, and hostname overrides) use sync storage when available, otherwise local storage. A local snapshot is also maintained to make page startup faster; the selected storage area remains the source of truth.
 - The automated runner opens the listed public sites in background tabs. Its temporary per-tab test settings are not written to extension storage.
 - The extension requests access to all website URLs so its content script can work across sites. Browser-internal and other protected pages cannot be modified.
 

@@ -1,6 +1,7 @@
 importScripts("shared.js");
 
 const SETTINGS_KEY = "smartEdgeDarkModeSettings";
+const SETTINGS_CACHE_KEY = "smartEdgeDarkModeSettingsCache";
 const STORAGE_AREA_KEY = "smartEdgeDarkModeStorageArea";
 const UPDATE_STATUS_KEY = "smartEdgeDarkModeUpdateStatus";
 const UPDATE_CHECK_ALARM = "smartEdgeDarkModeUpdateCheck";
@@ -16,6 +17,14 @@ let pendingSettingsBroadcast = null;
 
 function normalizeSettings(value) {
   return SmartEdgeDarkMode.normalizeSettings(value);
+}
+
+async function cacheSettingsForStartup(settings) {
+  try {
+    await chrome.storage.local.set({ [SETTINGS_CACHE_KEY]: settings });
+  } catch (error) {
+    console.error("Smart Edge Dark Mode could not cache settings for startup:", error);
+  }
 }
 
 async function getStorageArea() {
@@ -63,6 +72,7 @@ async function writeSettings(value) {
     });
   }
 
+  await cacheSettingsForStartup(settings);
   await updateActiveTabs(settings);
   return settings;
 }
@@ -265,6 +275,8 @@ chrome.runtime.onInstalled.addListener(async () => {
   const current = await (await getStorageArea()).get(SETTINGS_KEY);
   if (!current[SETTINGS_KEY]) {
     await writeSettings({ ...DEFAULT_SETTINGS, overrides: stored.overrides });
+  } else {
+    await cacheSettingsForStartup(stored);
   }
 });
 
@@ -291,7 +303,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   if (message.type === "SEDM_GET_SETTINGS") {
     readSettings()
-      .then(settings => sendResponse({ ok: true, settings }))
+      .then(async settings => {
+        await cacheSettingsForStartup(settings);
+        sendResponse({ ok: true, settings });
+      })
       .catch(error => sendResponse({ ok: false, error: error.message }));
     return true;
   }
@@ -340,10 +355,11 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     return;
   }
   getStorageArea()
-    .then(area => {
+    .then(async area => {
       const selectedArea = area === chrome.storage.local ? "local" : "sync";
       if (areaName === selectedArea) {
         const settings = normalizeSettings(changes[SETTINGS_KEY].newValue);
+        await cacheSettingsForStartup(settings);
         const serialized = JSON.stringify(settings);
         if (serialized === pendingSettingsBroadcast) {
           pendingSettingsBroadcast = null;

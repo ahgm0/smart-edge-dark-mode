@@ -55,13 +55,14 @@ function createElement(name, parentElement = null) {
   };
 }
 
-function createHarness() {
+function createHarness(cachedSettings = null) {
   const root = createElement("html");
   const body = createElement("body", root);
   const documentListeners = new Map();
   const windowListeners = new Map();
   const idleCallbacks = [];
   let settingsCallback;
+  let backgroundSettingsRequests = 0;
   let computedStyleCalls = 0;
   let clock = 0;
 
@@ -109,9 +110,17 @@ function createHarness() {
       onMessage: { addListener() {} },
       sendMessage(message, callback) {
         if (message.type === "SEDM_GET_SETTINGS") {
+          backgroundSettingsRequests += 1;
           settingsCallback = callback;
         } else if (callback) {
           callback();
+        }
+      },
+    },
+    storage: {
+      local: {
+        get(key, callback) {
+          callback(cachedSettings ? { [key]: cachedSettings } : {});
         }
       }
     }
@@ -161,6 +170,7 @@ function createHarness() {
 
   return {
     body,
+    backgroundSettingsRequests: () => backgroundSettingsRequests,
     computedStyleCalls: () => computedStyleCalls,
     documentListeners,
     idleCallbacks,
@@ -176,6 +186,21 @@ test("activates dark mode before the initial visual scan finishes", () => {
   const harness = createHarness();
   harness.respondWithSettings();
 
+  assert.equal(harness.backgroundSettingsRequests(), 1);
+  assert.equal(harness.root.getAttribute("data-smart-edge-dark-mode"), "on");
+  assert.equal(harness.idleCallbacks.length, 1);
+});
+
+test("uses cached settings without requesting them from the service worker", () => {
+  const harness = createHarness({
+    mode: "auto",
+    autoStrategy: "system",
+    scheduleStart: "18:00",
+    scheduleEnd: "06:00",
+    overrides: {}
+  });
+
+  assert.equal(harness.backgroundSettingsRequests(), 0);
   assert.equal(harness.root.getAttribute("data-smart-edge-dark-mode"), "on");
   assert.equal(harness.idleCallbacks.length, 1);
 });

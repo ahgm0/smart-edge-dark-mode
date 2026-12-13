@@ -4,7 +4,7 @@
 
 Extension Microsoft Edge gọn nhẹ, sử dụng Manifest V3. Extension làm tối các website sáng, đồng thời cố gắng giữ nguyên dark mode có sẵn, màu nhấn, media và độ rõ của đường viền.
 
-**Phiên bản hiện tại:** `1.4.1`
+**Phiên bản hiện tại:** `1.4.2`
 
 **Thư viện phụ thuộc:** Không có
 
@@ -66,7 +66,7 @@ Kết quả native dark phụ thuộc theme hiện tại, cookie và trạng th�
 - Extension không dùng analytics hoặc máy chủ riêng. Extension đọc dấu hiệu theme trong trang và điều chỉnh giao diện cục bộ.
 - Kiểm tra cập nhật chỉ kết nối tới GitHub Releases API công khai của repository này. Extension không gửi URL đã truy cập, hostname, cài đặt hay dữ liệu duyệt web khác; extension không tự tải hoặc cài mã cập nhật.
 - Ngôn ngữ giao diện mặc định theo locale Edge; lựa chọn chuyển đổi được lưu cục bộ và không được gửi đi.
-- Cài đặt (chế độ, lịch và ghi đè hostname) được lưu bằng extension storage của Edge/Chrome: ưu tiên sync storage, dùng local storage nếu sync không khả dụng.
+- Cài đặt (chế độ, lịch và ghi đè hostname) ưu tiên sync storage, dùng local storage nếu sync không khả dụng. Extension duy trì thêm một bản snapshot cục bộ để khởi tạo trang nhanh hơn; vùng lưu trữ được chọn vẫn là nguồn dữ liệu chính.
 - Runner tự động mở các website công khai trong danh sách ở tab nền. Cấu hình kiểm thử tạm thời theo tab không được ghi vào extension storage.
 - Extension cần quyền truy cập mọi URL website để content script hoạt động trên nhiều trang. Các trang nội bộ của trình duyệt và trang được bảo vệ không thể bị sửa đổi.
 
