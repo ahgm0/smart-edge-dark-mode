@@ -95,24 +95,6 @@ Mô tả gợi ý: **Extension Edge Manifest V3 gọn nhẹ, làm tối website 
 
 Topics gợi ý: `microsoft-edge-extension`, `manifest-v3`, `dark-mode`, `browser-extension`.
 
-## Đẩy dự án lên GitHub
-
-Thư mục dự án hiện chưa được kết nối với Git repository. Để đăng dự án:
-
-1. Tạo một repository trống trên GitHub. Không khởi tạo thêm README, license hoặc `.gitignore` ở GitHub.
-2. Mở PowerShell tại thư mục dự án và thay URL remote bên dưới bằng URL repository của bạn:
-
-```powershell
-git init
-git add .
-git commit -m "Release Smart Edge Dark Mode 1.0.3"
-git branch -M main
-git remote add origin https://github.com/<YOUR_USERNAME>/<REPOSITORY_NAME>.git
-git push -u origin main
-```
-
-GitHub sẽ yêu cầu xác thực qua quy trình đăng nhập đã cấu hình. Không đặt access token trực tiếp trong remote URL hoặc commit token vào dự án.
-
 ## License
 
 Hiện dự án chưa chọn license. Hãy thêm license trước khi cho phép người khác tái sử dụng hoặc phân phối lại dự án.

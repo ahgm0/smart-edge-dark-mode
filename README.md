@@ -95,24 +95,6 @@ Suggested description: **A lightweight Manifest V3 Edge extension that darkens w
 
 Suggested topics: `microsoft-edge-extension`, `manifest-v3`, `dark-mode`, `browser-extension`.
 
-## Publish this project to GitHub
-
-This project folder is not currently connected to a Git repository. To publish it:
-
-1. Create an empty repository on GitHub. Do not initialize it with another README, license, or `.gitignore`.
-2. Open PowerShell in this project folder and replace the remote URL below with your repository URL:
-
-```powershell
-git init
-git add .
-git commit -m "Release Smart Edge Dark Mode 1.0.3"
-git branch -M main
-git remote add origin https://github.com/<YOUR_USERNAME>/<REPOSITORY_NAME>.git
-git push -u origin main
-```
-
-GitHub will ask you to authenticate using its configured sign-in flow. Do not put an access token directly in the remote URL or commit it to the project.
-
 ## License
 
 No license has been selected yet. Add a license before granting permission for others to reuse or redistribute this project.
