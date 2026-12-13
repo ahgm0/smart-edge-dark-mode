@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.0] - 2026-12-13
+
+### Changed
+
+- Increase website typography across desktop and mobile layouts for improved readability.
+
 ## [1.0.0] - 2026-12-13
 
 ### Added
