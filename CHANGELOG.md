@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0] - 2026-12-13
+
+### Changed
+
+- Download the latest stable release archive from GitHub Releases instead of the moving `main` branch.
+- Show the detected release version and a localized status when the release check succeeds or fails.
+
 ## [1.1.0] - 2026-12-13
 
 ### Changed

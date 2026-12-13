@@ -28,7 +28,9 @@ const translations = {
     privacyPointThree: "Open source code", closingLabel: "A SMALL CHANGE TO YOUR EVERYDAY",
     closingTitle: 'Give your eyes a <span class="serif-accent">softer place</span> to land.',
     closingCta: "Get Smart Edge Dark Mode", closingFoot: "Free to use · Built for Microsoft Edge · No account needed",
-    footerText: "A calmer web, one page at a time.", footerGitHub: "GitHub", footerVersion: "Version 1.3.0"
+    footerText: "A calmer web, one page at a time.", footerGitHub: "GitHub", footerVersion: "Website version 1.2.0",
+    releaseChecking: "Checking the latest stable release…", releaseAvailable: "Latest stable release: {version}",
+    releaseCheckFailed: "Couldn't check the latest release. The button will open GitHub Releases."
   },
   vi: {
     skip: "Chuyển đến nội dung", navFeatures: "Tính năng", navHow: "Cách hoạt động", navPrivacy: "Quyền riêng tư", navGithub: "GitHub",
@@ -59,7 +61,9 @@ const translations = {
     privacyPointThree: "Mã nguồn mở", closingLabel: "MỘT THAY ĐỔI NHỎ MỖI NGÀY",
     closingTitle: 'Cho đôi mắt một <span class="serif-accent">không gian dịu hơn.</span>',
     closingCta: "Tải Smart Edge Dark Mode", closingFoot: "Miễn phí · Dành cho Microsoft Edge · Không cần tài khoản",
-    footerText: "Lướt web dịu mắt hơn, từng trang một.", footerGitHub: "GitHub", footerVersion: "Phiên bản 1.3.0"
+    footerText: "Lướt web dịu mắt hơn, từng trang một.", footerGitHub: "GitHub", footerVersion: "Phiên bản website 1.2.0",
+    releaseChecking: "Đang kiểm tra bản stable mới nhất…", releaseAvailable: "Bản stable mới nhất: {version}",
+    releaseCheckFailed: "Không thể kiểm tra bản mới nhất. Nút tải sẽ mở trang GitHub Releases."
   }
 };
 
@@ -67,6 +71,21 @@ const languageButton = document.querySelector(".language-switch");
 const languageCode = document.querySelector(".language-code");
 const demoToggle = document.querySelector(".demo-toggle");
 const year = document.querySelector("#year");
+const releaseDownloads = document.querySelectorAll(".release-download");
+const releaseVersions = document.querySelectorAll(".release-version");
+const releaseStatus = document.querySelector(".release-status");
+const latestReleaseUrl = "https://api.github.com/repos/ahgm0/smart-edge-dark-mode/releases/latest";
+const releasePageUrl = "https://github.com/ahgm0/smart-edge-dark-mode/releases/latest";
+let latestReleaseVersion = "";
+let releaseStatusKey = "releaseChecking";
+
+function updateReleaseStatus() {
+  const language = document.documentElement.lang;
+  const message = translations[language][releaseStatusKey];
+  releaseStatus.textContent = releaseStatusKey === "releaseAvailable"
+    ? message.replace("{version}", latestReleaseVersion)
+    : message;
+}
 
 function setLanguage(language) {
   const selected = translations[language] ? language : "en";
@@ -82,9 +101,43 @@ function setLanguage(language) {
   languageCode.textContent = selected === "en" ? "VI" : "EN";
   languageButton.setAttribute("aria-label", selected === "en" ? "Chuyển ngôn ngữ sang tiếng Việt" : "Switch language to English");
   languageButton.setAttribute("aria-pressed", String(selected === "vi"));
+  updateReleaseStatus();
+}
+
+async function loadLatestRelease() {
+  try {
+    const response = await fetch(latestReleaseUrl, {
+      headers: { Accept: "application/vnd.github+json" },
+      cache: "no-store"
+    });
+    if (!response.ok) throw new Error(`GitHub Releases API returned ${response.status}`);
+
+    const release = await response.json();
+    if (typeof release.tag_name !== "string" || !release.tag_name.trim()
+      || typeof release.zipball_url !== "string" || !release.zipball_url.trim()) {
+      throw new Error("GitHub's latest release response is missing its tag or source archive URL");
+    }
+
+    releaseDownloads.forEach((link) => {
+      link.href = release.zipball_url;
+    });
+    latestReleaseVersion = release.tag_name;
+    releaseVersions.forEach((element) => {
+      element.textContent = latestReleaseVersion;
+    });
+    releaseStatusKey = "releaseAvailable";
+  } catch (error) {
+    console.error("Unable to load the latest stable Smart Edge Dark Mode release.", error);
+    releaseStatusKey = "releaseCheckFailed";
+    releaseDownloads.forEach((link) => {
+      link.href = releasePageUrl;
+    });
+  }
+  updateReleaseStatus();
 }
 
 setLanguage(navigator.language.toLowerCase().startsWith("vi") ? "vi" : "en");
+loadLatestRelease();
 languageButton.addEventListener("click", () => {
   setLanguage(document.documentElement.lang === "en" ? "vi" : "en");
 });
