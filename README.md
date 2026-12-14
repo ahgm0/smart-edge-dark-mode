@@ -27,15 +27,28 @@
 
 ## 🚀 Install in Microsoft Edge
 
-1. Download this repository with **Code → Download ZIP** and extract it, or clone it with Git.
-2. Open `edge://extensions/`.
+This extension has published releases on [MS Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/smart-edge-dark-mode/ebfghemllfdefgajfabhmlfkppopghne). Install it from there for automatic updates.
+
+## For other chrome-based browsers
+
+This extension is built for Microsoft Edge, but it can also be used in other Chrome-based browsers like Google Chrome, Brave, Vivaldi, etc. The installation process is similar to the one described above for Edge.
+
+1. Download this repository with **Code → Download ZIP** or **Release → Smart Edge Dark Mode (latest) → Download "Source code (zip)"** and extract it, or clone it with Git.
+2. Open Your browser's extensions page:
+ - Edge: `edge://extensions/`
+ - Chrome: `chrome://extensions/`
+ - Brave: `brave://extensions/`
+ - Vivaldi: `vivaldi://extensions/`
+ - Opera / Opera GX: `opera://extensions/`
+ - Cốc Cốc: `coccoc://extensions/`
+
 3. Turn on **Developer mode**.
 4. Select **Load unpacked**.
 5. Select the extracted `smart-edge-dark-mode` project folder containing `manifest.json` (not the `tests` subfolder).
 6. Pin **Smart Edge Dark Mode** from the Extensions menu.
 7. Open an HTTP(S) website and select the extension popup to choose Auto or Manual and configure the current hostname. The interface follows Edge's UI language by default; use the flag button to switch languages and save your preference.
 
-The extension checks for stable releases from this GitHub repository and shows update status in its popup. To update an unpacked installation, download and extract the newer release, copy its files into the folder currently loaded by Edge, select **Reload** for the extension at `edge://extensions/`, and refresh the website. Extensions installed through Edge Add-ons are updated by Edge.
+The extension checks for stable releases from this GitHub repository and shows update status in its popup. To update an unpacked installation, download and extract the newer release, copy its files into the folder currently loaded by Edge, select **Reload** for the extension at `(your browser)://extensions/`, and refresh the website. Extensions installed through Edge Add-ons are updated by Edge.
 
 ## 🧪 Test the extension
 

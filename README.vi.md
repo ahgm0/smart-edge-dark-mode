@@ -25,28 +25,31 @@
 - **Kiểm tra cập nhật:** Kiểm tra GitHub Release stable khi cài/cập nhật extension, khi mở trình duyệt và mỗi ngày. Popup hiển thị trạng thái và liên kết tới bản phát hành; extension dạng unpacked vẫn cần người dùng tải và nạp lại thủ công.
 - **Kiểm thử website tự động:** Mở **Kiểm thử website** từ popup để kiểm tra trang sáng, trang có native dark mode và trang giao diện pha trộn. Cấu hình kiểm thử tạm thời theo từng tab, không được lưu lại.
 
-## 🚀 Cài đặt vào Microsoft Edge
+## 🚀 Cài đặt trên Microsoft Edge
 
-1. Tải repository bằng **Code → Download ZIP** rồi giải nén, hoặc clone bằng Git.
-2. Mở `edge://extensions/`.
+Tiện ích này đã có bản phát hành chính thức trên [MS Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/smart-edge-dark-mode/ebfghemllfdefgajfabhmlfkppopghne). Hãy cài đặt trực tiếp từ đó để nhận cập nhật tự động.
+
+## Cài đặt cho các trình duyệt nhân Chromium khác
+
+Tiện ích này được xây dựng cho Microsoft Edge, nhưng cũng có thể dùng trên các trình duyệt nhân Chromium khác như Google Chrome, Brave, Vivaldi, v.v. Quy trình cài đặt tương tự như cách làm thủ công trên Edge.
+
+1. Tải kho mã nguồn này bằng cách chọn **Code → Download ZIP** hoặc **Release → Smart Edge Dark Mode (mới nhất) → Download "Source code (zip)"** và giải nén, hoặc clone bằng Git.
+
+2. Mở trang tiện ích của trình duyệt:
+- Edge: `edge://extensions/`
+- Chrome: `chrome://extensions/`
+- Brave: `brave://extensions/`
+- Vivaldi: `vivaldi://extensions/`
+- Opera / Opera GX: `opera://extensions/`
+- Cốc Cốc: `coccoc://extensions/`
+
 3. Bật **Developer mode**.
 4. Chọn **Load unpacked**.
-5. Chọn thư mục dự án `smart-edge-dark-mode` đã giải nén, nơi chứa `manifest.json` (không chọn thư mục con `tests`).
-6. Pin **Smart Edge Dark Mode** từ menu Extensions.
-7. Mở website HTTP(S), chọn popup extension, rồi cấu hình Auto hoặc Manual cho hostname hiện tại. Giao diện mặc định theo ngôn ngữ Edge; dùng nút lá cờ để chuyển đổi và lưu lựa chọn.
+5. Chọn thư mục dự án `smart-edge-dark-mode` đã giải nén có chứa tệp `manifest.json` (không chọn thư mục con `tests`).
+6. Ghim **Smart Edge Dark Mode** từ menu Tiện ích mở rộng.
+7. Mở một trang web HTTP(S) và chọn biểu tượng tiện ích để chuyển giữa chế độ Tự động (Auto) hoặc Thủ công (Manual), đồng thời cấu hình cho tên miền hiện tại. Giao diện mặc định theo ngôn ngữ hiển thị của Edge; dùng nút lá cờ để đổi ngôn ngữ và lưu tùy chọn.
 
-Extension kiểm tra GitHub Releases stable của repository này và hiển thị trạng thái trong popup. Để cập nhật bản unpacked, tải và giải nén bản phát hành mới, chép các tệp vào thư mục đang được Edge nạp, bấm **Reload** ở extension tại `edge://extensions/` rồi tải lại website. Bản cài qua Edge Add-ons sẽ được Edge tự cập nhật.
-
-## 🧪 Kiểm thử extension
-
-### Kiểm thử website tự động
-
-1. Nạp extension unpacked theo hướng dẫn trên.
-2. Trước khi kiểm tra GitHub, YouTube và Reddit, hãy bật dark theme trong chính website đó.
-3. Mở popup extension và chọn **Kiểm thử website**.
-4. Chọn **Chạy kiểm thử**. Runner mở từng website trong tab nền, đọc trạng thái nhận diện/áp dụng của extension rồi đóng các tab kiểm thử.
-
-Kết quả native dark phụ thuộc theme hiện tại, cookie và trạng thái đăng nhập. Nếu website vẫn đang ở theme sáng, runner sẽ báo cần thiết lập theme thay vì kết luận bộ nhận diện bị lỗi.
+Tiện ích sẽ kiểm tra các bản phát hành ổn định từ kho GitHub này và hiển thị trạng thái cập nhật ngay trong cửa sổ bật lên (popup). Để cập nhật bản cài đặt giải nén thủ công, hãy tải và giải nén bản phát hành mới hơn, chép đè tệp vào thư mục trình duyệt đang tải, bấm **Reload** cho tiện ích tại `(trình duyệt của bạn)://extensions/`, rồi tải lại trang web. Các tiện ích cài qua Edge Add-ons sẽ được Edge tự động cập nhật.
 
 | Nhóm | Website kiểm thử |
 | --- | --- |
