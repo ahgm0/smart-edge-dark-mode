@@ -1,14 +1,16 @@
-# Smart Edge Dark Mode
+<div align="center">
+  <img src="icons/icon128.png" alt="Biểu tượng Smart Edge Dark Mode" width="112">
+  <h1>🌙 Smart Edge Dark Mode</h1>
+  <p>Extension Edge gọn nhẹ, làm tối website sáng và tôn trọng giao diện tối có sẵn.</p>
+  <p>
+    <img src="https://img.shields.io/badge/Manifest-V3-6f42c1?logo=googlechrome&logoColor=white" alt="Manifest V3">
+    <img src="https://img.shields.io/badge/Version-1.4.2-0078D4?logo=microsoftedge&logoColor=white" alt="Phiên bản 1.4.2">
+    <img src="https://img.shields.io/badge/Dependencies-None-2ea44f" alt="Không có thư viện phụ thuộc">
+  </p>
+  <p><a href="README.md">English</a> | <a href="README.vi.md">Tiếng Việt</a></p>
+</div>
 
-[English](README.md) | [Tiếng Việt](README.vi.md)
-
-Extension Microsoft Edge gọn nhẹ, sử dụng Manifest V3. Extension làm tối các website sáng, đồng thời cố gắng giữ nguyên dark mode có sẵn, màu nhấn, media và độ rõ của đường viền.
-
-**Phiên bản hiện tại:** `1.4.2`
-
-**Thư viện phụ thuộc:** Không có
-
-## Tính năng
+## ✨ Tính năng
 
 - **Auto:** Theo theme hệ điều hành/Edge hoặc theo khung giờ do người dùng cấu hình.
 - **Manual:** Bật/tắt dark mode theo chính xác hostname đang hiển thị trong popup.
@@ -23,7 +25,7 @@ Extension Microsoft Edge gọn nhẹ, sử dụng Manifest V3. Extension làm t�
 - **Kiểm tra cập nhật:** Kiểm tra GitHub Release stable khi cài/cập nhật extension, khi mở trình duyệt và mỗi ngày. Popup hiển thị trạng thái và liên kết tới bản phát hành; extension dạng unpacked vẫn cần người dùng tải và nạp lại thủ công.
 - **Kiểm thử website tự động:** Mở **Kiểm thử website** từ popup để kiểm tra trang sáng, trang có native dark mode và trang giao diện pha trộn. Cấu hình kiểm thử tạm thời theo từng tab, không được lưu lại.
 
-## Cài đặt vào Microsoft Edge
+## 🚀 Cài đặt vào Microsoft Edge
 
 1. Tải repository bằng **Code → Download ZIP** rồi giải nén, hoặc clone bằng Git.
 2. Mở `edge://extensions/`.
@@ -35,7 +37,7 @@ Extension Microsoft Edge gọn nhẹ, sử dụng Manifest V3. Extension làm t�
 
 Extension kiểm tra GitHub Releases stable của repository này và hiển thị trạng thái trong popup. Để cập nhật bản unpacked, tải và giải nén bản phát hành mới, chép các tệp vào thư mục đang được Edge nạp, bấm **Reload** ở extension tại `edge://extensions/` rồi tải lại website. Bản cài qua Edge Add-ons sẽ được Edge tự cập nhật.
 
-## Kiểm thử extension
+## 🧪 Kiểm thử extension
 
 ### Kiểm thử website tự động
 
@@ -61,16 +63,17 @@ Kết quả native dark phụ thuộc theme hiện tại, cookie và trạng th�
 - Chuyển theme ngay khi trang đang mở để kiểm tra khả năng xử lý SPA.
 - Chạy mục kiểm thử CDKTDN để kiểm tra phát hiện ảnh nền được khai báo trong stylesheet.
 
-## Quyền riêng tư và permissions
+## 🔒 Quyền riêng tư và permissions
 
-- Extension không dùng analytics hoặc máy chủ riêng. Extension đọc dấu hiệu theme trong trang và điều chỉnh giao diện cục bộ.
-- Kiểm tra cập nhật chỉ kết nối tới GitHub Releases API công khai của repository này. Extension không gửi URL đã truy cập, hostname, cài đặt hay dữ liệu duyệt web khác; extension không tự tải hoặc cài mã cập nhật.
-- Ngôn ngữ giao diện mặc định theo locale Edge; lựa chọn chuyển đổi được lưu cục bộ và không được gửi đi.
-- Cài đặt (chế độ, lịch và ghi đè hostname) ưu tiên sync storage, dùng local storage nếu sync không khả dụng. Extension duy trì thêm một bản snapshot cục bộ để khởi tạo trang nhanh hơn; vùng lưu trữ được chọn vẫn là nguồn dữ liệu chính.
-- Runner tự động mở các website công khai trong danh sách ở tab nền. Cấu hình kiểm thử tạm thời theo tab không được ghi vào extension storage.
-- Extension cần quyền truy cập mọi URL website để content script hoạt động trên nhiều trang. Các trang nội bộ của trình duyệt và trang được bảo vệ không thể bị sửa đổi.
+- Việc nhận diện theme, áp dụng CSS và bảo vệ media diễn ra cục bộ trong trình duyệt. Extension không thu thập hoặc gửi nội dung trang, lịch sử duyệt web, URL hay hostname đến nhà phát triển.
+- Cài đặt được lưu trong Edge sync storage nếu khả dụng, nếu không sẽ dùng local storage. Extension duy trì snapshot cục bộ để khởi động nhanh; vùng lưu trữ đã chọn vẫn là nguồn dữ liệu chính. Ngôn ngữ và trạng thái kiểm tra cập nhật được lưu cục bộ.
+- Kiểm tra cập nhật truy vấn metadata công khai từ GitHub Releases API của repository này. GitHub nhận yêu cầu mạng; extension không gửi dữ liệu duyệt web và không tải/chạy mã từ xa.
+- Trình kiểm thử website tùy chọn mở các trang công khai trong danh sách ở tab nền. Ghi đè kiểm thử theo tab chỉ tạm thời và không lưu vào extension storage.
+- Extension cần quyền truy cập website rộng để áp dụng kiểu hiển thị trên nhiều trang. Không thể chỉnh sửa trang nội bộ của trình duyệt hoặc các trang được bảo vệ.
 
-## Cấu trúc dự án
+Xem [Chính sách quyền riêng tư đầy đủ](PRIVACY.md) để biết chi tiết dữ liệu và quyền truy cập.
+
+## 🗂️ Cấu trúc dự án
 
 ```text
 smart-edge-dark-mode/
@@ -106,20 +109,20 @@ smart-edge-dark-mode/
 
 Chạy các unit test bằng lệnh `node --test tests/*.test.js`.
 
-## Giới hạn
+## ⚠️ Giới hạn
 
 - Ghi đè khớp chính xác hostname: `www.example.com` và `example.com` là hai mục riêng.
 - Một số website yêu cầu đăng nhập hoặc lưu thiết lập theme thì mới hiển thị native dark mode.
 - CSS inversion là giải pháp tổng quát, gọn nhẹ; ảnh nền pseudo-element, gradient, nội dung nhúng và layout đặc thù có thể cần ghi đè riêng theo site. Vùng có ảnh nền được phát hiện sẽ được bảo toàn cả khối, gồm nội dung chữ phủ lên ảnh.
 
-## Thông tin repository GitHub
+## 🧭 Thông tin repository GitHub
 
 Mô tả gợi ý: **Extension Edge Manifest V3 gọn nhẹ, làm tối website và tôn trọng native dark theme.**
 
 Topics gợi ý: `microsoft-edge-extension`, `manifest-v3`, `dark-mode`, `browser-extension`.
 
-## License
+## 📄 License
 
-Hiện dự án chưa chọn license. Hãy thêm license trước khi cho phép người khác tái sử dụng hoặc phân phối lại dự án.
+Dự án được phát hành theo GNU General Public License phiên bản 3.0. Xem nội dung đầy đủ tại [LICENSE](LICENSE).
 
 Xem [CHANGELOG.md](CHANGELOG.md) để biết lịch sử phiên bản.

@@ -1,0 +1,93 @@
+name: Publish to Microsoft Edge Add-ons
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  publish:
+    # Chỉ chạy với release stable (loại bỏ prerelease và draft)
+    if: ${{ !github.event.release.prerelease && !github.event.release.draft }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Package extension zip
+        run: |
+          mkdir -p dist
+          zip -r dist/extension.zip . \
+            -x ".git*" \
+            -x ".github*" \
+            -x "*.md" \
+            -x "README*" \
+            -x "CHANGELOG*" \
+            -x "dist/*"
+
+      - name: Upload & Publish to Edge Add-ons Store
+        env:
+          PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
+          CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          API_KEY: ${{ secrets.EDGE_API_KEY }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          BASE_URL="https://api.addons.microsoftedge.microsoft.com/v1/products/${PRODUCT_ID}"
+
+          # 1. Upload file zip lên draft package và lấy Location (operationId)
+          RESPONSE_HEADERS=$(mktemp)
+          HTTP_CODE=$(curl -sS -D "$RESPONSE_HEADERS" -o /dev/null -w "%{http_code}" \
+            -X POST "${BASE_URL}/submissions/draft/package" \
+            -H "Authorization: ApiKey ${API_KEY}" \
+            -H "X-ClientID: ${CLIENT_ID}" \
+            -H "Content-Type: application/zip" \
+            --data-binary "@dist/extension.zip")
+
+          if [ "$HTTP_CODE" -ne 202 ]; then
+            echo "Upload failed with HTTP $HTTP_CODE"
+            cat "$RESPONSE_HEADERS"
+            exit 1
+          fi
+
+          OPERATION_ID=$(grep -i '^location:' "$RESPONSE_HEADERS" | awk '{print $2}' | tr -d '\r')
+          echo "Upload accepted. Operation ID: $OPERATION_ID"
+
+          # 2. Chờ Edge xử lý gói zip (poll trạng thái)
+          for i in $(seq 1 30); do
+            STATUS_JSON=$(curl -sS \
+              -H "Authorization: ApiKey ${API_KEY}" \
+              -H "X-ClientID: ${CLIENT_ID}" \
+              "${BASE_URL}/submissions/draft/package/operations/${OPERATION_ID}")
+
+            STATUS=$(echo "$STATUS_JSON" | jq -r '.status')
+            echo "Attempt $i: status = $STATUS"
+
+            if [ "$STATUS" = "Succeeded" ]; then
+              break
+            elif [ "$STATUS" = "Failed" ]; then
+              echo "Package validation failed: $STATUS_JSON"
+              exit 1
+            fi
+            sleep 10
+          done
+
+          if [ "$STATUS" != "Succeeded" ]; then
+            echo "Timed out waiting for package validation."
+            exit 1
+          fi
+
+          # 3. Gửi duyệt (Publish submission)
+          PUBLISH_CODE=$(curl -sS -o /dev/null -w "%{http_code}" \
+            -X POST "${BASE_URL}/submissions" \
+            -H "Authorization: ApiKey ${API_KEY}" \
+            -H "X-ClientID: ${CLIENT_ID}" \
+            -H "Content-Type: application/json" \
+            -d "{\"notes\": \"Automated release ${RELEASE_TAG}\"}")
+
+          if [ "$PUBLISH_CODE" -ne 202 ] && [ "$PUBLISH_CODE" -ne 200 ]; then
+            echo "Publish submission failed with HTTP $PUBLISH_CODE"
+            exit 1
+          fi
+
+          echo "Successfully submitted ${RELEASE_TAG} to Microsoft Edge Add-ons!"

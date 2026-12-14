@@ -1,35 +1,38 @@
 # Privacy Policy for Smart Edge Dark Mode
 
-Last updated: December 13, 2026
+Last updated: December 14, 2026
 
 **Smart Edge Dark Mode** is a Microsoft Edge browser extension developed by **ahgm0** (`https://github.com/ahgm0/smart-edge-dark-mode`). This privacy policy explains how the extension handles data when you install and use it.
 
-## 1. Data We Collect
+## 1. Data collection and webpage processing
 
-Smart Edge Dark Mode **does not** collect, sell, rent, or transmit personally identifiable information, browsing history, credentials, financial data, or webpage content to any developer-owned server or third-party analytics service.
+Smart Edge Dark Mode does not operate analytics or a developer-owned server and does not collect, sell, rent, or transmit personal information, browsing history, credentials, financial data, visited URLs, hostnames, or webpage content to the developer.
 
-## 2. Local and Synced Extension Storage
+The content script locally reads page theme signals and visual elements to apply dark styling and protect media. This processing takes place in the browser; page content is not sent to the developer.
 
-All user preferences and operational states are stored locally in your browser or synced through your Edge profile storage:
+## 2. Local and synced extension storage
 
-* **Extension settings:** Operating mode (`auto` or `manual`), automatic strategy (`system` or `schedule`), schedule start/end times, and per-hostname site overrides (`enabled` or `forceDark`).
-* **Interface language:** Your selected UI language (`en` or `vi`).
-* **Update check status:** The result of the latest release check (such as version comparison status, release link, and last-checked timestamp).
+The extension stores the following data in browser extension storage:
 
-Settings are stored via `chrome.storage.sync` when available, with automatic fallback to `chrome.storage.local`.
+* **Settings:** Operating mode, automatic strategy, schedule times, and per-hostname overrides.
+* **Interface language:** The selected language (`en` or `vi`).
+* **Update status:** Public release version/link and the last-check result/time.
+* **Startup snapshot:** A local copy of settings used to start page styling promptly. The selected settings storage area remains the source of truth.
 
-## 3. Network Requests and Update Checks
+Settings use `chrome.storage.sync` when available, with fallback to `chrome.storage.local`. Sync data is handled by the browser provider under the user's Edge profile and settings.
 
-* **Webpage styling and protection:** Content scripts run on `http` and `https` pages to detect existing dark themes, apply dark mode styles, and preserve media and visual regions locally inside your browser.
-* **GitHub Releases API:** To notify you of new extension versions, the background service worker queries the public GitHub Releases endpoint (`https://api.github.com/repos/ahgm0/smart-edge-dark-mode/releases/latest`) periodically (every 24 hours via `chrome.alarms`) or when you manually click **Check now**. This request only retrieves public release metadata (such as tag name and publish date) and does not download or execute remote code.
+## 3. Network requests
 
-## 4. Permissions Summary
+* **GitHub Releases API:** The background service worker requests public release metadata from `https://api.github.com/repos/ahgm0/smart-edge-dark-mode/releases/latest` periodically (approximately every 24 hours) or when you select **Check now**. The request retrieves release information and does not download or execute remote code. As with any network request, GitHub may receive standard connection metadata such as the request's IP address.
+* **Website test runner:** If you run the optional tests, it opens the selected public websites in background tabs. Temporary per-tab test settings are not saved to extension storage. Those websites receive their normal browser requests when opened.
 
-* **`storage`:** Saves user settings, language preference, per-site overrides, and update-check status.
-* **`alarms`:** Schedules periodic background update checks.
-* **`activeTab` and `scripting`:** Reads the active tab's status and applies settings or per-site overrides cleanly.
-* **Host permissions (`<all_urls>`):** Enables dark mode styling, native dark theme detection, and visual protection across websites you visit, as well as querying public GitHub release metadata.
+## 4. Permissions
+
+* **`storage`:** Saves settings and operational state in sync or local extension storage.
+* **`alarms`:** Schedules periodic update checks.
+* **`activeTab` and `scripting`:** Reads the active page status and supports applying settings from the popup and test runner.
+* **Host access (`<all_urls>`):** Allows the content script and stylesheet to operate on websites. Browser-internal and other protected pages are not accessible to the extension.
 
 ## 5. Contact
 
-If you have questions or feedback regarding this privacy policy or the extension, please open an issue on the official GitHub repository: `https://github.com/ahgm0/smart-edge-dark-mode/issues`.
+For questions or feedback, open an issue on the official GitHub repository: `https://github.com/ahgm0/smart-edge-dark-mode/issues`.

@@ -1,14 +1,16 @@
-# Smart Edge Dark Mode
+<div align="center">
+  <img src="icons/icon128.png" alt="Smart Edge Dark Mode icon" width="112">
+  <h1>🌙 Smart Edge Dark Mode</h1>
+  <p>A lightweight Edge extension that darkens bright websites while respecting native dark themes.</p>
+  <p>
+    <img src="https://img.shields.io/badge/Manifest-V3-6f42c1?logo=googlechrome&logoColor=white" alt="Manifest V3">
+    <img src="https://img.shields.io/badge/Version-1.4.2-0078D4?logo=microsoftedge&logoColor=white" alt="Version 1.4.2">
+    <img src="https://img.shields.io/badge/Dependencies-None-2ea44f" alt="No dependencies">
+  </p>
+  <p><a href="README.md">English</a> | <a href="README.vi.md">Tiếng Việt</a></p>
+</div>
 
-[English](README.md) | [Tiếng Việt](README.vi.md)
-
-A lightweight Microsoft Edge extension built with Manifest V3. It darkens bright websites while trying to preserve native dark themes, colorful UI, media, and readable borders.
-
-**Current version:** `1.4.2`
-
-**Dependencies:** None
-
-## Features
+## ✨ Features
 
 - **Auto mode:** Follow the operating system/Edge color preference, or use a configurable local-time schedule.
 - **Manual mode:** Enable or disable dark mode for the exact hostname shown in the popup.
@@ -23,7 +25,7 @@ A lightweight Microsoft Edge extension built with Manifest V3. It darkens bright
 - **Update checks:** Check the latest stable GitHub Release on installation, browser startup, and daily. The popup shows whether an update is available and links to the release; unpacked extensions still require a manual download and reload.
 - **Automated live-site checks:** Open the popup's **Test websites** page to check light sites, native-dark-capable sites, and mixed-theme pages. Temporary test overrides are applied per tab and are not saved.
 
-## Install in Microsoft Edge
+## 🚀 Install in Microsoft Edge
 
 1. Download this repository with **Code → Download ZIP** and extract it, or clone it with Git.
 2. Open `edge://extensions/`.
@@ -35,7 +37,7 @@ A lightweight Microsoft Edge extension built with Manifest V3. It darkens bright
 
 The extension checks for stable releases from this GitHub repository and shows update status in its popup. To update an unpacked installation, download and extract the newer release, copy its files into the folder currently loaded by Edge, select **Reload** for the extension at `edge://extensions/`, and refresh the website. Extensions installed through Edge Add-ons are updated by Edge.
 
-## Test the extension
+## 🧪 Test the extension
 
 ### Automated site checks
 
@@ -61,16 +63,17 @@ Native-dark results depend on the site's current theme, cookies, and sign-in sta
 - Change a site's theme while it is open to verify the extension reacts to SPA theme changes.
 - Run the CDKTDN regression entry to verify stylesheet-defined background images are detected.
 
-## Privacy and permissions
+## 🔒 Privacy and permissions
 
-- The extension has no analytics or extension-operated server. It reads page theme signals and adjusts the page locally.
-- Update checks contact the public GitHub Releases API for this repository only. They do not send visited URLs, hostnames, settings, or other browsing data. The extension does not download or install code automatically.
-- The interface language follows Edge's UI locale by default; a manual language choice is stored locally and is not transmitted.
-- Settings (mode, schedule, and hostname overrides) use sync storage when available, otherwise local storage. A local snapshot is also maintained to make page startup faster; the selected storage area remains the source of truth.
-- The automated runner opens the listed public sites in background tabs. Its temporary per-tab test settings are not written to extension storage.
-- The extension requests access to all website URLs so its content script can work across sites. Browser-internal and other protected pages cannot be modified.
+- Page theme detection, styling, and media protection happen locally in your browser. The extension does not collect or transmit page content, browsing history, visited URLs, or hostnames to its developer.
+- Settings are stored in Edge sync storage when available, otherwise local storage. A local startup snapshot is maintained; the chosen storage area remains the source of truth. Language preference and update status are stored locally.
+- Update checks request public release metadata from this repository's GitHub Releases API. GitHub receives the request as a network service; the extension does not send browsing data or download/execute remote code.
+- The optional website test runner opens its listed public sites in background tabs. Per-tab test overrides are temporary and are not saved to extension storage.
+- Broad website access is required to apply styles across sites. Browser-internal and other protected pages cannot be modified.
 
-## Project structure
+Read the [full Privacy Policy](PRIVACY.md) for the data and permission details.
+
+## 🗂️ Project structure
 
 ```text
 smart-edge-dark-mode/
@@ -106,20 +109,20 @@ smart-edge-dark-mode/
 
 Run the unit tests with `node --test tests/*.test.js`.
 
-## Limitations
+## ⚠️ Limitations
 
 - Host overrides match the exact hostname: `www.example.com` and `example.com` are separate entries.
 - Some sites need a login or a saved site preference to show their native dark theme.
 - CSS inversion is a lightweight general solution; pseudo-element backgrounds, unusual gradients, embedded content, and site-specific layouts may need a per-site override. A detected background-image region is preserved as a whole, including its overlaid text.
 
-## GitHub repository metadata
+## 🧭 GitHub repository metadata
 
 Suggested description: **A lightweight Manifest V3 Edge extension that darkens websites while respecting native dark themes.**
 
 Suggested topics: `microsoft-edge-extension`, `manifest-v3`, `dark-mode`, `browser-extension`.
 
-## License
+## 📄 License
 
-No license has been selected yet. Add a license before granting permission for others to reuse or redistribute this project.
+This project is distributed under the GNU General Public License v3.0. See [LICENSE](LICENSE) for the full text.
 
 See [CHANGELOG.md](CHANGELOG.md) for version history.

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.3] - 2026-12-14
+
+### Changed
+
+- Changed README
+- Changed Main Icon in Pop-up window
+
 ## [1.4.2] - 2026-12-13
 
 ### Fixed
