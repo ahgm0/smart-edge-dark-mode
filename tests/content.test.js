@@ -369,6 +369,24 @@ test("preserves URL-backed images even when the element includes visible text", 
   assert.equal(avatar.getAttribute("data-sedm-background"), "on");
 });
 
+test("does not preserve large URL-backed regions when they contain visible text", () => {
+  const harness = createHarness();
+  const imageRegion = createElement("section", harness.body);
+  imageRegion.backgroundImage = 'url("hero-background.jpg")';
+  imageRegion.setBounds({ width: 1200, height: 600 });
+  const label = createElement("span", imageRegion);
+  label.textContent = "Welcome";
+  imageRegion.append(label);
+  harness.body.append(imageRegion);
+  harness.respondWithSettings();
+
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+
+  assert.equal(imageRegion.getAttribute("data-sedm-background"), null);
+});
+
 test("does not preserve colored regions containing text or controls", () => {
   const harness = createHarness();
   const textRegion = createElement("div", harness.body);
@@ -391,6 +409,27 @@ test("does not preserve colored regions containing text or controls", () => {
 
   assert.equal(textRegion.getAttribute("data-sedm-preserve"), null);
   assert.equal(controlRegion.getAttribute("data-sedm-preserve"), null);
+});
+
+test("preserves dark panels with light text and interactive descendants", () => {
+  const harness = createHarness();
+  const darkPanel = createElement("section", harness.body);
+  darkPanel.backgroundColor = "rgb(20, 20, 20)";
+  const label = createElement("span", darkPanel);
+  label.textColor = "rgb(255, 255, 255)";
+  label.textContent = "Footer";
+  const control = createElement("button", darkPanel);
+  control.isInteractive = true;
+  darkPanel.append(label);
+  darkPanel.append(control);
+  harness.body.append(darkPanel);
+  harness.respondWithSettings();
+
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+
+  assert.equal(darkPanel.getAttribute("data-sedm-preserve"), "on");
 });
 
 test("preserves light text over a light ancestor background", () => {

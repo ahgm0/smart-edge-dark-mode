@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.4.8] - 2026-12-14
+
+### Fixed
+
+- Keep dark panels with light foreground content intact while allowing large mixed-content background images to darken with the page.
+- Bump the extension version for mixed visual-region handling.
+
+### Added
+
+- Add regression tests for dark panels with controls and large background-image sections with text.
+
 ## [1.4.7] - 2026-12-14
 
 ### Fixed

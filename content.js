@@ -29,6 +29,7 @@
   ];
   const VISUAL_SCAN_MAX_ELEMENTS = 80;
   const VISUAL_SCAN_MAX_DURATION_MS = 4;
+  const MIXED_BACKGROUND_IMAGE_MAX_SIZE = 160;
   let root = document.documentElement;
   let settings = null;
   let observer = null;
@@ -176,7 +177,7 @@
     return element;
   }
 
-  function hasVisibleText(element, directOnly = false) {
+  function hasVisibleText(element, directOnly = false, textPredicate = null) {
     const textWalker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     let textNode = textWalker.nextNode();
     while (textNode) {
@@ -206,7 +207,8 @@
         if (visible) {
           const range = document.createRange();
           range.selectNodeContents(textNode);
-          if (Array.from(range.getClientRects()).some(rect => rect.width > 1 && rect.height > 1)) {
+          if (Array.from(range.getClientRects()).some(rect => rect.width > 1 && rect.height > 1)
+            && (!textPredicate || textPredicate(textNode.parentElement))) {
             return true;
           }
         }
@@ -260,7 +262,11 @@
     if (style.backgroundImage && style.backgroundImage !== "none") {
       const target = getBackgroundProtectionTarget(element, style);
       const containsImage = /\burl\(/i.test(style.backgroundImage);
-      if (!containsImage && hasVisibleTextOrInteractiveContent(target)) {
+      const hasMixedContent = hasVisibleTextOrInteractiveContent(target);
+      const targetRect = target.getBoundingClientRect();
+      const isCompactImage = targetRect.width <= MIXED_BACKGROUND_IMAGE_MAX_SIZE
+        && targetRect.height <= MIXED_BACKGROUND_IMAGE_MAX_SIZE;
+      if (hasMixedContent && (!containsImage || !isCompactImage)) {
         return;
       }
       target.setAttribute(BACKGROUND_ATTRIBUTE, "on");
@@ -272,10 +278,20 @@
     }
 
     const background = getColorDetails(style.backgroundColor);
+    const foreground = getColorDetails(style.color);
     if (background
       && background.alpha >= 0.65
       && (background.saturation >= 0.42 || background.luminance < 0.18)) {
-      if (hasVisibleTextOrInteractiveContent(element)) {
+      const isDarkBackground = background.luminance < 0.18;
+      const hasLightForeground = (foreground
+        && foreground.alpha >= 0.65
+        && foreground.luminance >= 0.72)
+        || hasVisibleText(element, false, textElement => {
+          const textColor = getColorDetails(getComputedStyle(textElement).color);
+          return textColor && textColor.alpha >= 0.65 && textColor.luminance >= 0.72;
+        });
+      if (hasVisibleTextOrInteractiveContent(element)
+        && !(isDarkBackground && hasLightForeground)) {
         return;
       }
       element.setAttribute(PRESERVE_ATTRIBUTE, "on");
@@ -283,7 +299,6 @@
       return;
     }
 
-    const foreground = getColorDetails(style.color);
     if (foreground
       && foreground.alpha >= 0.65
       && foreground.luminance >= 0.72
