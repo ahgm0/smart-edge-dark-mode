@@ -59,7 +59,7 @@ jobs:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           set -euo pipefail
-          BASE_URL="https://api.addons.microsoftedge.microsoft.com/v1.1/products/${PRODUCT_ID}"
+          BASE_URL="https://api.addons.microsoftedge.microsoft.com/v1/products/${PRODUCT_ID}"
 
           extract_operation_id() {
             local header_file="$1"

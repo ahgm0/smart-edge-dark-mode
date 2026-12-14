@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.4] - 2026-12-14
+
+### Fixed
+
+- Correct the Microsoft Edge Add-ons API base path so the stable-release workflow can reach the product endpoints.
+- Bump the extension version for the publishing workflow fix.
+
 ## [1.4.3] - 2026-12-14
 
 ### Changed
