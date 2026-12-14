@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.4.7] - 2026-12-14
+
+### Fixed
+
+- Keep light-colored text readable when its transparent text container sits on a light ancestor background.
+- Bump the extension version for footer text contrast handling.
+
+### Added
+
+- Add regression tests for light text over light and dark ancestor backgrounds.
+
+## [1.4.6] - 2026-12-14
+
+### Fixed
+
+- Keep URL-backed background images intact even when their element contains text or interactive descendants.
+- Format update timestamps and release dates as day/month/year in the popup.
+- For gradients and solid colors, detect visually hidden text from its containing element bounds before deciding whether to preserve the region.
+
+### Added
+
+- Add regression tests for URL-backed images, screen-reader-only labels, mixed-content gradients, and popup date formatting.
+
 ## [1.4.5] - 2026-12-14
 
 ### Fixed

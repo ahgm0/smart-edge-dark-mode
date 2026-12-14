@@ -4,6 +4,7 @@
   const PRESERVE_ATTRIBUTE = "data-sedm-preserve";
   const BORDER_ATTRIBUTE = "data-sedm-border";
   const BACKGROUND_ATTRIBUTE = "data-sedm-background";
+  const TEXT_CONTRAST_ATTRIBUTE = "data-sedm-text-contrast";
   const INTERACTIVE_CONTENT_SELECTOR = [
     "button",
     "a[href]",
@@ -88,16 +89,18 @@
       return;
     }
 
-    const selector = `[${PRESERVE_ATTRIBUTE}], [${BORDER_ATTRIBUTE}], [${BACKGROUND_ATTRIBUTE}]`;
+    const selector = `[${PRESERVE_ATTRIBUTE}], [${BORDER_ATTRIBUTE}], [${BACKGROUND_ATTRIBUTE}], [${TEXT_CONTRAST_ATTRIBUTE}]`;
     if (scope.nodeType === 1 && scope.matches(selector)) {
       scope.removeAttribute(PRESERVE_ATTRIBUTE);
       scope.removeAttribute(BORDER_ATTRIBUTE);
       scope.removeAttribute(BACKGROUND_ATTRIBUTE);
+      scope.removeAttribute(TEXT_CONTRAST_ATTRIBUTE);
     }
     scope.querySelectorAll(selector).forEach(element => {
       element.removeAttribute(PRESERVE_ATTRIBUTE);
       element.removeAttribute(BORDER_ATTRIBUTE);
       element.removeAttribute(BACKGROUND_ATTRIBUTE);
+      element.removeAttribute(TEXT_CONTRAST_ATTRIBUTE);
     });
   }
 
@@ -141,11 +144,12 @@
 
   function clearDescendantProtections(element) {
     element.querySelectorAll(
-      `[${PRESERVE_ATTRIBUTE}], [${BORDER_ATTRIBUTE}], [${BACKGROUND_ATTRIBUTE}]`
+      `[${PRESERVE_ATTRIBUTE}], [${BORDER_ATTRIBUTE}], [${BACKGROUND_ATTRIBUTE}], [${TEXT_CONTRAST_ATTRIBUTE}]`
     ).forEach(descendant => {
       descendant.removeAttribute(PRESERVE_ATTRIBUTE);
       descendant.removeAttribute(BORDER_ATTRIBUTE);
       descendant.removeAttribute(BACKGROUND_ATTRIBUTE);
+      descendant.removeAttribute(TEXT_CONTRAST_ATTRIBUTE);
     });
   }
 
@@ -172,16 +176,70 @@
     return element;
   }
 
-  function hasTextOrInteractiveContent(element) {
-    return Boolean(element.textContent.trim())
+  function hasVisibleText(element, directOnly = false) {
+    const textWalker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    let textNode = textWalker.nextNode();
+    while (textNode) {
+      if (textNode.textContent.trim()
+        && textNode.parentElement
+        && (!directOnly || textNode.parentElement === element)) {
+        let visible = true;
+        let ancestor = textNode.parentElement;
+        while (ancestor) {
+          const rect = ancestor.getBoundingClientRect();
+          const style = getComputedStyle(ancestor);
+          if (rect.width <= 1
+            || rect.height <= 1
+            || style.display === "none"
+            || style.visibility === "hidden"
+            || style.visibility === "collapse"
+            || Number.parseFloat(style.opacity) === 0) {
+            visible = false;
+            break;
+          }
+          if (ancestor === element) {
+            break;
+          }
+          ancestor = ancestor.parentElement;
+        }
+
+        if (visible) {
+          const range = document.createRange();
+          range.selectNodeContents(textNode);
+          if (Array.from(range.getClientRects()).some(rect => rect.width > 1 && rect.height > 1)) {
+            return true;
+          }
+        }
+      }
+      textNode = textWalker.nextNode();
+    }
+
+    return false;
+  }
+
+  function hasVisibleTextOrInteractiveContent(element) {
+    return hasVisibleText(element)
       || element.matches(INTERACTIVE_CONTENT_SELECTOR)
       || Boolean(element.querySelector(INTERACTIVE_CONTENT_SELECTOR));
+  }
+
+  function hasLightAncestorBackground(element) {
+    let ancestor = element.parentElement;
+    while (ancestor) {
+      const background = getColorDetails(getComputedStyle(ancestor).backgroundColor);
+      if (background && background.alpha >= 0.65) {
+        return background.luminance >= 0.55;
+      }
+      ancestor = ancestor.parentElement;
+    }
+    return false;
   }
 
   function processVisualProtectionElement(element) {
     element.removeAttribute(PRESERVE_ATTRIBUTE);
     element.removeAttribute(BORDER_ATTRIBUTE);
     element.removeAttribute(BACKGROUND_ATTRIBUTE);
+    element.removeAttribute(TEXT_CONTRAST_ATTRIBUTE);
     if (element.matches("img, video, picture, canvas, svg, iframe, script, style")) {
       return;
     }
@@ -201,7 +259,8 @@
 
     if (style.backgroundImage && style.backgroundImage !== "none") {
       const target = getBackgroundProtectionTarget(element, style);
-      if (hasTextOrInteractiveContent(target)) {
+      const containsImage = /\burl\(/i.test(style.backgroundImage);
+      if (!containsImage && hasVisibleTextOrInteractiveContent(target)) {
         return;
       }
       target.setAttribute(BACKGROUND_ATTRIBUTE, "on");
@@ -216,11 +275,21 @@
     if (background
       && background.alpha >= 0.65
       && (background.saturation >= 0.42 || background.luminance < 0.18)) {
-      if (hasTextOrInteractiveContent(element)) {
+      if (hasVisibleTextOrInteractiveContent(element)) {
         return;
       }
       element.setAttribute(PRESERVE_ATTRIBUTE, "on");
       clearDescendantProtections(element);
+      return;
+    }
+
+    const foreground = getColorDetails(style.color);
+    if (foreground
+      && foreground.alpha >= 0.65
+      && foreground.luminance >= 0.72
+      && hasVisibleText(element, true)
+      && hasLightAncestorBackground(element)) {
+      element.setAttribute(TEXT_CONTRAST_ATTRIBUTE, "on");
       return;
     }
 

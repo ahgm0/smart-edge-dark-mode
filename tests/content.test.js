@@ -17,6 +17,8 @@ function createElement(name, parentElement = null) {
   const attributes = new Map();
   const children = [];
   let ownTextContent = "";
+  let ownTextRects = [];
+  let bounds = { width: 100, height: 100 };
   return {
     nodeType: 1,
     tagName: name.toUpperCase(),
@@ -27,8 +29,30 @@ function createElement(name, parentElement = null) {
     get textContent() {
       return ownTextContent + children.map(child => child.textContent).join("");
     },
+    get childNodes() {
+      const nodes = [...children];
+      if (ownTextContent.trim()) {
+        nodes.unshift({
+          nodeType: 3,
+          textContent: ownTextContent,
+          parentElement: this,
+          getTextRects: () => ownTextRects
+        });
+      }
+      return nodes;
+    },
     set textContent(value) {
       ownTextContent = value;
+      ownTextRects = value.trim() ? [{ width: 24, height: 12 }] : [];
+    },
+    getOwnTextContent() {
+      return ownTextContent;
+    },
+    getOwnTextRects() {
+      return ownTextRects;
+    },
+    getTextRects() {
+      return ownTextRects.concat(children.flatMap(child => child.getTextRects()));
     },
     append(child) {
       children.push(child);
@@ -68,7 +92,10 @@ function createElement(name, parentElement = null) {
       return [];
     },
     getBoundingClientRect() {
-      return { width: 100, height: 100 };
+      return bounds;
+    },
+    setBounds(value) {
+      bounds = value;
     },
     getChildren() {
       return children;
@@ -96,12 +123,51 @@ function createHarness(cachedSettings = null) {
     querySelectorAll() {
       return [];
     },
-    createTreeWalker(scope) {
-      const children = scope.getChildren();
+    createTreeWalker(scope, whatToShow) {
+      if (whatToShow === 4) {
+        const textNodes = [];
+        function collectTextNodes(element) {
+          if (element.getOwnTextContent().trim()) {
+            textNodes.push({
+              nodeType: 3,
+              textContent: element.getOwnTextContent(),
+              parentElement: element,
+              getTextRects: () => element.getOwnTextRects()
+            });
+          }
+          element.getChildren().forEach(collectTextNodes);
+        }
+        collectTextNodes(scope);
+        let index = 0;
+        return {
+          nextNode() {
+            return textNodes[index++] || null;
+          }
+        };
+      }
+      const children = [];
+      function collectElements(element) {
+        element.getChildren().forEach(child => {
+          children.push(child);
+          collectElements(child);
+        });
+      }
+      collectElements(scope);
       let index = 0;
       return {
         nextNode() {
           return children[index++] || null;
+        }
+      };
+    },
+    createRange() {
+      let scope;
+      return {
+        selectNodeContents(element) {
+          scope = element;
+        },
+        getClientRects() {
+          return scope.getTextRects();
         }
       };
     }
@@ -151,7 +217,7 @@ function createHarness(cachedSettings = null) {
     disconnect() {}
   }
   const context = {
-    NodeFilter: { SHOW_ELEMENT: 1 },
+    NodeFilter: { SHOW_ELEMENT: 1, SHOW_TEXT: 4 },
     MutationObserver,
     URL,
     chrome,
@@ -162,6 +228,10 @@ function createHarness(cachedSettings = null) {
       computedStyleCalls += 1;
       return {
         colorScheme: "light",
+        display: "block",
+        visibility: "visible",
+        opacity: "1",
+        color: element.textColor || "rgb(0, 0, 0)",
         backgroundColor: element.backgroundColor || "rgba(0, 0, 0, 0)",
         backgroundImage: element.backgroundImage || "none",
         position: "static",
@@ -226,15 +296,15 @@ test("uses cached settings without requesting them from the service worker", () 
   assert.equal(harness.idleCallbacks.length, 1);
 });
 
-test("does not preserve background-image regions containing text or controls", () => {
+test("does not preserve gradient regions containing text or controls", () => {
   const harness = createHarness();
   const textRegion = createElement("div", harness.body);
-  textRegion.backgroundImage = 'url("toolbar-texture.png")';
+  textRegion.backgroundImage = "linear-gradient(#fff, #eee)";
   const textLabel = createElement("span", textRegion);
   textLabel.textContent = "Map tools";
   textRegion.append(textLabel);
   const controlRegion = createElement("div", harness.body);
-  controlRegion.backgroundImage = 'url("toolbar-texture.png")';
+  controlRegion.backgroundImage = "linear-gradient(#fff, #eee)";
   const control = createElement("button", controlRegion);
   control.isInteractive = true;
   controlRegion.append(control);
@@ -264,6 +334,41 @@ test("preserves background-image regions without text or controls", () => {
   assert.equal(imageRegion.getAttribute("data-sedm-background"), "on");
 });
 
+test("preserves background images with screen-reader-only text", () => {
+  const harness = createHarness();
+  const avatar = createElement("span", harness.body);
+  avatar.backgroundImage = 'url("avatar.png")';
+  const accessibleName = createElement("span", avatar);
+  accessibleName.textContent = "Hoàng Việt Anh";
+  accessibleName.setBounds({ width: 1, height: 1 });
+  avatar.append(accessibleName);
+  harness.body.append(avatar);
+  harness.respondWithSettings();
+
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+
+  assert.equal(avatar.getAttribute("data-sedm-background"), "on");
+});
+
+test("preserves URL-backed images even when the element includes visible text", () => {
+  const harness = createHarness();
+  const avatar = createElement("span", harness.body);
+  avatar.backgroundImage = 'url("avatar.png")';
+  const label = createElement("span", avatar);
+  label.textContent = "Profile photo";
+  avatar.append(label);
+  harness.body.append(avatar);
+  harness.respondWithSettings();
+
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+
+  assert.equal(avatar.getAttribute("data-sedm-background"), "on");
+});
+
 test("does not preserve colored regions containing text or controls", () => {
   const harness = createHarness();
   const textRegion = createElement("div", harness.body);
@@ -286,6 +391,59 @@ test("does not preserve colored regions containing text or controls", () => {
 
   assert.equal(textRegion.getAttribute("data-sedm-preserve"), null);
   assert.equal(controlRegion.getAttribute("data-sedm-preserve"), null);
+});
+
+test("preserves light text over a light ancestor background", () => {
+  const harness = createHarness();
+  const lightSection = createElement("section", harness.body);
+  lightSection.backgroundColor = "rgb(255, 255, 255)";
+  const footerText = createElement("p", lightSection);
+  footerText.textColor = "rgb(255, 255, 255)";
+  footerText.textContent = "Footer text";
+  lightSection.append(footerText);
+  harness.body.append(lightSection);
+  harness.respondWithSettings();
+
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+
+  assert.equal(footerText.getAttribute("data-sedm-text-contrast"), "on");
+  assert.equal(footerText.getAttribute("data-sedm-preserve"), null);
+});
+
+test("does not preserve light text over a dark ancestor background", () => {
+  const harness = createHarness();
+  const darkSection = createElement("section", harness.body);
+  darkSection.backgroundColor = "rgb(20, 20, 20)";
+  const text = createElement("p", darkSection);
+  text.textColor = "rgb(255, 255, 255)";
+  text.textContent = "Already readable";
+  darkSection.append(text);
+  harness.body.append(darkSection);
+  harness.respondWithSettings();
+
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+
+  assert.equal(text.getAttribute("data-sedm-text-contrast"), null);
+});
+
+test("does not preserve light text together with its own light background", () => {
+  const harness = createHarness();
+  const textBox = createElement("p", harness.body);
+  textBox.backgroundColor = "rgb(255, 255, 255)";
+  textBox.textColor = "rgb(255, 255, 255)";
+  textBox.textContent = "Text and background are the same color";
+  harness.body.append(textBox);
+  harness.respondWithSettings();
+
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+
+  assert.equal(textBox.getAttribute("data-sedm-text-contrast"), null);
 });
 
 test("limits timeout scan work and rescans only when restored from back-forward cache", () => {

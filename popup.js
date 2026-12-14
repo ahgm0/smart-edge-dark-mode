@@ -113,6 +113,20 @@ function renderSettings() {
   refreshOptions();
 }
 
+function formatPopupDate(date, includeTime = false) {
+  const options = {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric"
+  };
+  if (includeTime) {
+    options.hour = "2-digit";
+    options.minute = "2-digit";
+    options.second = "2-digit";
+  }
+  return new Intl.DateTimeFormat("en-GB", options).format(date);
+}
+
 function renderUpdateStatus(updateStatus, currentVersion = elements.version.textContent) {
   lastUpdateStatus = updateStatus;
   lastUpdateVersion = currentVersion;
@@ -151,7 +165,7 @@ function renderUpdateStatus(updateStatus, currentVersion = elements.version.text
     const checkedAt = new Date(updateStatus.checkedAt);
     if (Number.isFinite(checkedAt.getTime())) {
       elements.updateCheckedAt.textContent =
-        window.localize("lastChecked", checkedAt.toLocaleString());
+        window.localize("lastChecked", formatPopupDate(checkedAt, true));
     }
   }
 
@@ -159,7 +173,7 @@ function renderUpdateStatus(updateStatus, currentVersion = elements.version.text
     const publishedAt = new Date(updateStatus.publishedAt);
     if (Number.isFinite(publishedAt.getTime())) {
       elements.updatePublishedAt.textContent =
-        window.localize("releaseDate", publishedAt.toLocaleDateString());
+        window.localize("releaseDate", formatPopupDate(publishedAt));
       elements.updatePublishedAt.hidden = false;
     }
   }

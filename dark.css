@@ -35,3 +35,7 @@ html[data-smart-edge-dark-mode="on"] [data-sedm-background="on"] iframe {
 html[data-smart-edge-dark-mode="on"] [data-sedm-border="on"] {
   border-color: #bfc3ca !important;
 }
+
+html[data-smart-edge-dark-mode="on"] [data-sedm-text-contrast="on"] {
+  color: #000 !important;
+}
