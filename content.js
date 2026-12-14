@@ -397,9 +397,6 @@
         resolveVisualScan = resolve;
       });
     }
-    if (visualScanCurrent && visualScanCurrent.scope === scope) {
-      return;
-    }
     if (visualScanQueue.some(queued => queued === scope || queued.contains(scope))) {
       return;
     }
@@ -572,7 +569,11 @@
         if (record.type === "childList") {
           record.addedNodes.forEach(node => {
             if (node.nodeType === 1) {
-              queueVisualProtectionScan(node);
+              const protectedAncestor = node.parentElement
+                && node.parentElement.closest(
+                  `[${PRESERVE_ATTRIBUTE}="on"], [${BACKGROUND_ATTRIBUTE}="on"]`
+                );
+              queueVisualProtectionScan(protectedAncestor || node);
             }
           });
           if (record.target === document.body || record.target === rootElement) {

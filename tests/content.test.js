@@ -74,6 +74,14 @@ function createElement(name, parentElement = null) {
         && (selector.includes("button") || selector.includes("[role=") || selector.includes("[tabindex]"));
     },
     closest() {
+      let ancestor = this;
+      while (ancestor) {
+        if (ancestor.getAttribute("data-sedm-preserve") === "on"
+          || ancestor.getAttribute("data-sedm-background") === "on") {
+          return ancestor;
+        }
+        ancestor = ancestor.parentElement;
+      }
       return null;
     },
     querySelector(selector) {
@@ -109,6 +117,7 @@ function createHarness(cachedSettings = null) {
   const documentListeners = new Map();
   const windowListeners = new Map();
   const idleCallbacks = [];
+  const mutationObservers = [];
   let settingsCallback;
   let backgroundSettingsRequests = 0;
   let computedStyleCalls = 0;
@@ -213,6 +222,10 @@ function createHarness(cachedSettings = null) {
     }
   };
   class MutationObserver {
+    constructor(callback) {
+      this.callback = callback;
+      mutationObservers.push(this);
+    }
     observe() {}
     disconnect() {}
   }
@@ -265,6 +278,7 @@ function createHarness(cachedSettings = null) {
     computedStyleCalls: () => computedStyleCalls,
     documentListeners,
     idleCallbacks,
+    mutationObservers,
     root,
     respondWithSettings() {
       settingsCallback({ ok: true, settings: context.SmartEdgeDarkMode.DEFAULT_SETTINGS });
@@ -430,6 +444,77 @@ test("preserves dark panels with light text and interactive descendants", () => 
   }
 
   assert.equal(darkPanel.getAttribute("data-sedm-preserve"), "on");
+});
+
+test("rechecks a protected ancestor when new interactive content is added", () => {
+  const harness = createHarness();
+  const darkPanel = createElement("section", harness.body);
+  darkPanel.backgroundColor = "rgb(20, 20, 20)";
+  harness.body.append(darkPanel);
+  harness.respondWithSettings();
+
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+  assert.equal(darkPanel.getAttribute("data-sedm-preserve"), "on");
+
+  const control = createElement("button", darkPanel);
+  control.isInteractive = true;
+  darkPanel.append(control);
+  harness.mutationObservers[0].callback([{
+    type: "childList",
+    target: darkPanel,
+    addedNodes: [control]
+  }]);
+
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+
+  assert.equal(darkPanel.getAttribute("data-sedm-preserve"), null);
+});
+
+test("rechecks a protected ancestor when content is added during its active scan", () => {
+  const harness = createHarness();
+  const imageRegion = createElement("section", harness.body);
+  imageRegion.backgroundImage = 'url("hero-background.jpg")';
+  imageRegion.setBounds({ width: 1200, height: 600 });
+  harness.body.append(imageRegion);
+  harness.respondWithSettings();
+
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+  assert.equal(imageRegion.getAttribute("data-sedm-background"), "on");
+
+  const placeholder = createElement("span", imageRegion);
+  imageRegion.append(placeholder);
+  harness.mutationObservers[0].callback([{
+    type: "childList",
+    target: imageRegion,
+    addedNodes: [placeholder]
+  }]);
+
+  let timeRemainingCalls = 0;
+  harness.idleCallbacks.shift()({
+    didTimeout: false,
+    timeRemaining: () => (timeRemainingCalls++ === 0 ? 10 : 0)
+  });
+
+  const loadedLabel = createElement("span", imageRegion);
+  loadedLabel.textContent = "Loaded label";
+  imageRegion.append(loadedLabel);
+  harness.mutationObservers[0].callback([{
+    type: "childList",
+    target: imageRegion,
+    addedNodes: [loadedLabel]
+  }]);
+
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+
+  assert.equal(imageRegion.getAttribute("data-sedm-background"), null);
 });
 
 test("preserves light text over a light ancestor background", () => {

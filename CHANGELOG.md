@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.4.10] - 2026-12-14
+
+### Fixed
+
+- Queue a follow-up visual scan when content changes inside a region already being scanned.
+- Bump the extension version for reliable dynamic visual-protection updates.
+
+### Added
+
+- Add a regression test for content added after an active scan has advanced.
+
+## [1.4.9] - 2026-12-14
+
+### Fixed
+
+- Recheck previously protected regions when asynchronous content is added, so late-loaded controls receive dark-mode processing.
+- Bump the extension version for dynamic visual-protection updates.
+
+### Added
+
+- Add a regression test for interactive content added to an already-protected region.
+
 ## [1.4.8] - 2026-12-14
 
 ### Fixed
