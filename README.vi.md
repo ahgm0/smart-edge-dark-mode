@@ -29,6 +29,8 @@
 
 Tiện ích này đã có bản phát hành chính thức trên [MS Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/smart-edge-dark-mode/ebfghemllfdefgajfabhmlfkppopghne). Hãy cài đặt trực tiếp từ đó để nhận cập nhật tự động.
 
+**`Lưu ý`**: Các bản cập nhật trên MS Edge Add-ons thường nhận cập nhật chậm hơn một chút so với GitHub Release Stable.
+
 ## Cài đặt cho các trình duyệt nhân Chromium khác
 
 Tiện ích này được xây dựng cho Microsoft Edge, nhưng cũng có thể dùng trên các trình duyệt nhân Chromium khác như Google Chrome, Brave, Vivaldi, v.v. Quy trình cài đặt tương tự như cách làm thủ công trên Edge.

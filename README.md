@@ -29,6 +29,8 @@
 
 This extension has published releases on [MS Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/smart-edge-dark-mode/ebfghemllfdefgajfabhmlfkppopghne). Install it from there for automatic updates.
 
+**`Note`**: The update process on MS Edge Add-ons is often slower than the GitHub Release.
+
 ## For other chrome-based browsers
 
 This extension is built for Microsoft Edge, but it can also be used in other Chrome-based browsers like Google Chrome, Brave, Vivaldi, etc. The installation process is similar to the one described above for Edge.
