@@ -1,10 +1,10 @@
 <div align="center">
-  <img src="icons/icon128.png" alt="Smart Edge Dark Mode icon" width="112">
+  <img src="icons/icon.svg" alt="Smart Edge Dark Mode icon" width="112">
   <h1>🌙 Smart Edge Dark Mode</h1>
   <p>A lightweight Edge extension that darkens bright websites while respecting native dark themes.</p>
   <p>
     <img src="https://img.shields.io/badge/Manifest-V3-6f42c1?logo=googlechrome&logoColor=white" alt="Manifest V3">
-    <img src="https://img.shields.io/badge/Version-1.4.2-0078D4?logo=microsoftedge&logoColor=white" alt="Version 1.4.2">
+    <img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fahgm0%2Fsmart-edge-dark-mode%2Fmain%2Fmanifest.json&query=%24.version&label=Version&color=0078D4&logo=microsoftedge&logoColor=white" alt="Version from manifest.json">
     <img src="https://img.shields.io/badge/Dependencies-None-2ea44f" alt="No dependencies">
   </p>
   <p><a href="README.md">English</a> | <a href="README.vi.md">Tiếng Việt</a></p>
