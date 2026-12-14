@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.4.5] - 2026-12-14
+
+### Fixed
+
+- Avoid preserving an entire colored or background-image region when it contains text or interactive controls, allowing general site toolbars and menus to darken.
+- Bump the extension version for mixed-content background handling.
+
+### Added
+
+- Add regression tests for mixed-content controls and decorative background preservation.
+
 ## [1.4.4] - 2026-12-14
 
 ### Fixed

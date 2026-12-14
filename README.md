@@ -128,7 +128,7 @@ Run the unit tests with `node --test tests/*.test.js`.
 
 - Host overrides match the exact hostname: `www.example.com` and `example.com` are separate entries.
 - Some sites need a login or a saved site preference to show their native dark theme.
-- CSS inversion is a lightweight general solution; pseudo-element backgrounds, unusual gradients, embedded content, and site-specific layouts may need a per-site override. A detected background-image region is preserved as a whole, including its overlaid text.
+- CSS inversion is a lightweight general solution; pseudo-element backgrounds, unusual gradients, embedded content, and site-specific layouts may need extra handling. Colored or background-image regions containing text or interactive controls are darkened with the rest of the interface, while text-free decorative regions are preserved.
 
 ## 🧭 GitHub repository metadata
 

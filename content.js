@@ -4,6 +4,20 @@
   const PRESERVE_ATTRIBUTE = "data-sedm-preserve";
   const BORDER_ATTRIBUTE = "data-sedm-border";
   const BACKGROUND_ATTRIBUTE = "data-sedm-background";
+  const INTERACTIVE_CONTENT_SELECTOR = [
+    "button",
+    "a[href]",
+    "input",
+    "select",
+    "textarea",
+    '[role="button"]',
+    '[role="menu"]',
+    '[role="menuitem"]',
+    '[role="tab"]',
+    '[role="toolbar"]',
+    '[role="navigation"]',
+    "[tabindex]"
+  ].join(", ");
   const THEME_ATTRIBUTES = [
     "class",
     "style",
@@ -158,6 +172,12 @@
     return element;
   }
 
+  function hasTextOrInteractiveContent(element) {
+    return Boolean(element.textContent.trim())
+      || element.matches(INTERACTIVE_CONTENT_SELECTOR)
+      || Boolean(element.querySelector(INTERACTIVE_CONTENT_SELECTOR));
+  }
+
   function processVisualProtectionElement(element) {
     element.removeAttribute(PRESERVE_ATTRIBUTE);
     element.removeAttribute(BORDER_ATTRIBUTE);
@@ -181,6 +201,9 @@
 
     if (style.backgroundImage && style.backgroundImage !== "none") {
       const target = getBackgroundProtectionTarget(element, style);
+      if (hasTextOrInteractiveContent(target)) {
+        return;
+      }
       target.setAttribute(BACKGROUND_ATTRIBUTE, "on");
       clearDescendantProtections(target);
       return;
@@ -193,6 +216,9 @@
     if (background
       && background.alpha >= 0.65
       && (background.saturation >= 0.42 || background.luminance < 0.18)) {
+      if (hasTextOrInteractiveContent(element)) {
+        return;
+      }
       element.setAttribute(PRESERVE_ATTRIBUTE, "on");
       clearDescendantProtections(element);
       return;

@@ -118,7 +118,7 @@ Chạy các unit test bằng lệnh `node --test tests/*.test.js`.
 
 - Ghi đè khớp chính xác hostname: `www.example.com` và `example.com` là hai mục riêng.
 - Một số website yêu cầu đăng nhập hoặc lưu thiết lập theme thì mới hiển thị native dark mode.
-- CSS inversion là giải pháp tổng quát, gọn nhẹ; ảnh nền pseudo-element, gradient, nội dung nhúng và layout đặc thù có thể cần ghi đè riêng theo site. Vùng có ảnh nền được phát hiện sẽ được bảo toàn cả khối, gồm nội dung chữ phủ lên ảnh.
+- CSS inversion là giải pháp tổng quát, gọn nhẹ; ảnh nền pseudo-element, gradient, nội dung nhúng và layout đặc thù có thể cần xử lý thêm. Vùng nền màu hoặc ảnh nền có chữ/điều khiển tương tác sẽ được làm tối cùng giao diện; vùng trang trí không có chữ được giữ nguyên.
 
 ## 🧭 Thông tin repository GitHub
 

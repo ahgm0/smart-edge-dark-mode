@@ -16,12 +16,20 @@ const sharedSource = fs.readFileSync(
 function createElement(name, parentElement = null) {
   const attributes = new Map();
   const children = [];
+  let ownTextContent = "";
   return {
     nodeType: 1,
     tagName: name.toUpperCase(),
     className: "",
+    isInteractive: false,
     parentElement,
     isConnected: true,
+    get textContent() {
+      return ownTextContent + children.map(child => child.textContent).join("");
+    },
+    set textContent(value) {
+      ownTextContent = value;
+    },
     append(child) {
       children.push(child);
     },
@@ -37,10 +45,23 @@ function createElement(name, parentElement = null) {
     removeAttribute(attribute) {
       attributes.delete(attribute);
     },
-    matches() {
-      return false;
+    matches(selector) {
+      return this.isInteractive
+        && (selector.includes("button") || selector.includes("[role=") || selector.includes("[tabindex]"));
     },
     closest() {
+      return null;
+    },
+    querySelector(selector) {
+      for (const child of children) {
+        if (child.matches(selector)) {
+          return child;
+        }
+        const descendant = child.querySelector(selector);
+        if (descendant) {
+          return descendant;
+        }
+      }
       return null;
     },
     querySelectorAll() {
@@ -137,12 +158,12 @@ function createHarness(cachedSettings = null) {
     clearInterval() {},
     clearTimeout() {},
     document,
-    getComputedStyle() {
+    getComputedStyle(element) {
       computedStyleCalls += 1;
       return {
         colorScheme: "light",
-        backgroundColor: "rgba(0, 0, 0, 0)",
-        backgroundImage: "none",
+        backgroundColor: element.backgroundColor || "rgba(0, 0, 0, 0)",
+        backgroundImage: element.backgroundImage || "none",
         position: "static",
         borderTopWidth: "0px",
         borderRightWidth: "0px",
@@ -203,6 +224,68 @@ test("uses cached settings without requesting them from the service worker", () 
   assert.equal(harness.backgroundSettingsRequests(), 0);
   assert.equal(harness.root.getAttribute("data-smart-edge-dark-mode"), "on");
   assert.equal(harness.idleCallbacks.length, 1);
+});
+
+test("does not preserve background-image regions containing text or controls", () => {
+  const harness = createHarness();
+  const textRegion = createElement("div", harness.body);
+  textRegion.backgroundImage = 'url("toolbar-texture.png")';
+  const textLabel = createElement("span", textRegion);
+  textLabel.textContent = "Map tools";
+  textRegion.append(textLabel);
+  const controlRegion = createElement("div", harness.body);
+  controlRegion.backgroundImage = 'url("toolbar-texture.png")';
+  const control = createElement("button", controlRegion);
+  control.isInteractive = true;
+  controlRegion.append(control);
+  harness.body.append(textRegion);
+  harness.body.append(controlRegion);
+  harness.respondWithSettings();
+
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+
+  assert.equal(textRegion.getAttribute("data-sedm-background"), null);
+  assert.equal(controlRegion.getAttribute("data-sedm-background"), null);
+});
+
+test("preserves background-image regions without text or controls", () => {
+  const harness = createHarness();
+  const imageRegion = createElement("div", harness.body);
+  imageRegion.backgroundImage = 'url("decorative-texture.png")';
+  harness.body.append(imageRegion);
+  harness.respondWithSettings();
+
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+
+  assert.equal(imageRegion.getAttribute("data-sedm-background"), "on");
+});
+
+test("does not preserve colored regions containing text or controls", () => {
+  const harness = createHarness();
+  const textRegion = createElement("div", harness.body);
+  textRegion.backgroundColor = "rgb(200, 30, 30)";
+  const label = createElement("span", textRegion);
+  label.textContent = "Toolbar";
+  textRegion.append(label);
+  const controlRegion = createElement("div", harness.body);
+  controlRegion.backgroundColor = "rgb(20, 20, 20)";
+  const control = createElement("button", controlRegion);
+  control.isInteractive = true;
+  controlRegion.append(control);
+  harness.body.append(textRegion);
+  harness.body.append(controlRegion);
+  harness.respondWithSettings();
+
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+
+  assert.equal(textRegion.getAttribute("data-sedm-preserve"), null);
+  assert.equal(controlRegion.getAttribute("data-sedm-preserve"), null);
 });
 
 test("limits timeout scan work and rescans only when restored from back-forward cache", () => {
