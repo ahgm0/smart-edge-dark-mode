@@ -10,8 +10,8 @@
     <meta property="og:type" content="website">
     <title>Smart Edge Dark Mode — A calmer web, after dark</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23171924'/%3E%3Cpath d='M41 11a22 22 0 1 0 12 38A24 24 0 0 1 41 11Z' fill='%23c9b8ff'/%3E%3C/svg%3E">
-    <link rel="stylesheet" href="styles.css?v=1.3.0">
-    <script src="script.js?v=1.3.0" defer></script>
+    <link rel="stylesheet" href="styles.css?v=1.4.0">
+    <script src="script.js?v=1.4.0" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
@@ -161,13 +161,59 @@
           <div class="how-intro">
             <p class="section-label" data-i18n="howLabel">UP AND RUNNING IN A MINUTE</p>
             <h2 data-i18n="howTitle">Simple to start.<br><span class="serif-accent">Easy to make yours.</span></h2>
-            <p data-i18n="howBody">Install it once, pick how dark mode should behave, and keep browsing. Your choices stay in your browser.</p>
+            <p data-i18n="howBody">Install directly from MS Edge Add-ons for automatic updates, or load the extension manually on Edge and any Chromium-based browser.</p>
+            <div class="install-card">
+              <div class="install-card-head">
+                <span class="edge-icon" aria-hidden="true">e</span>
+                <h3 data-i18n="edgeCardTitle">Install in Microsoft Edge</h3>
+              </div>
+              <p data-i18n="edgeCardBody">Published officially on MS Edge Add-ons. Install directly from there for automatic updates.</p>
+              <p class="install-card-note" data-i18n="edgeCardNote"><strong>Note:</strong> Updates on MS Edge Add-ons are often slightly slower than GitHub Release Stable.</p>
+              <a class="text-link" href="https://microsoftedge.microsoft.com/addons/detail/smart-edge-dark-mode/ebfghemllfdefgajfabhmlfkppopghne" target="_blank" rel="noreferrer"><span data-i18n="edgeCardLink">Open MS Edge Add-ons</span><span aria-hidden="true">↗</span></a>
+            </div>
             <a class="text-link how-link" href="https://github.com/ahgm0/smart-edge-dark-mode" target="_blank" rel="noreferrer"><span data-i18n="howSource">Explore the source on GitHub</span><span aria-hidden="true">↗</span></a>
           </div>
-          <div class="steps">
-            <article class="step"><span class="step-number">01</span><div><h3 data-i18n="stepOneTitle">Download the extension</h3><p data-i18n="stepOneBody">Get the project files from GitHub and unzip them somewhere easy to find.</p></div></article>
-            <article class="step"><span class="step-number">02</span><div><h3 data-i18n="stepTwoTitle">Load it in Edge</h3><p data-i18n="stepTwoBody">Open edge://extensions, turn on Developer mode, then choose Load unpacked and select the extracted folder.</p></div></article>
-            <article class="step"><span class="step-number">03</span><div><h3 data-i18n="stepThreeTitle">Set your own pace</h3><p data-i18n="stepThreeBody">Pin the extension, choose Auto or Manual, and customize any site from its popup.</p></div></article>
+          <div class="how-guide">
+            <p class="section-label guide-label" data-i18n="manualInstallLabel">MANUAL INSTALL · EDGE &amp; CHROMIUM BROWSERS</p>
+            <div class="steps">
+              <article class="step">
+                <span class="step-number">01</span>
+                <div>
+                  <h3 data-i18n="stepOneTitle">Download and extract</h3>
+                  <p data-i18n="stepOneBody">Download the latest stable ZIP from GitHub Releases (or use <strong>Code → Download ZIP</strong> / <code>git clone</code>) and extract it.</p>
+                </div>
+              </article>
+              <article class="step">
+                <span class="step-number">02</span>
+                <div>
+                  <h3 data-i18n="stepTwoTitle">Open your browser's extensions page</h3>
+                  <p data-i18n="stepTwoBody">Open the extensions page for your browser:</p>
+                  <div class="browser-pages">
+                    <span><b>Edge</b><code>edge://extensions/</code></span>
+                    <span><b>Chrome</b><code>chrome://extensions/</code></span>
+                    <span><b>Brave</b><code>brave://extensions/</code></span>
+                    <span><b>Vivaldi</b><code>vivaldi://extensions/</code></span>
+                    <span><b>Opera / GX</b><code>opera://extensions/</code></span>
+                    <span><b>Cốc Cốc</b><code>coccoc://extensions/</code></span>
+                  </div>
+                </div>
+              </article>
+              <article class="step">
+                <span class="step-number">03</span>
+                <div>
+                  <h3 data-i18n="stepThreeTitle">Enable Developer mode &amp; Load unpacked</h3>
+                  <p data-i18n="stepThreeBody">Turn on <strong>Developer mode</strong>, choose <strong>Load unpacked</strong>, and select the extracted <code>smart-edge-dark-mode</code> folder containing <code>manifest.json</code> (not the <code>tests</code> subfolder).</p>
+                </div>
+              </article>
+              <article class="step">
+                <span class="step-number">04</span>
+                <div>
+                  <h3 data-i18n="stepFourTitle">Pin and configure</h3>
+                  <p data-i18n="stepFourBody">Pin <strong>Smart Edge Dark Mode</strong> from the Extensions menu, open an HTTP(S) site, and click the extension icon to choose Auto or Manual for that hostname (use the flag button to switch languages).</p>
+                </div>
+              </article>
+            </div>
+            <p class="install-update-note" data-i18n="installUpdateNote"><strong>Updating unpacked installs:</strong> Download and extract the newer release, overwrite the files in the loaded folder, click <strong>Reload</strong> at <code>(browser)://extensions/</code>, and refresh the website. Edge Add-ons installs update automatically.</p>
           </div>
         </div>
       </section>
@@ -214,7 +260,7 @@
         <p data-i18n="footerText">A calmer web, one page at a time.</p>
         <div class="footer-links">
           <a href="https://github.com/ahgm0/smart-edge-dark-mode" target="_blank" rel="noreferrer" data-i18n="footerGitHub">GitHub</a>
-          <a href="https://github.com/ahgm0/smart-edge-dark-mode/blob/website-only/CHANGELOG.md" target="_blank" rel="noreferrer" data-i18n="footerVersion">Website version 1.3.0</a>
+          <a href="https://github.com/ahgm0/smart-edge-dark-mode/blob/website-only/CHANGELOG.md" target="_blank" rel="noreferrer" data-i18n="footerVersion">Website version 1.4.0</a>
         </div>
         <span class="copyright">© <span id="year">2026</span> Smart Edge Dark Mode by <span class="author">Hoàng Việt Anh</span></span>
       </div>

@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.4.0] - 2026-12-16
+
+### Added
+
+- Include the full installation guide from `README.md` / `README.vi.md` in `#how-it-works`, covering MS Edge Add-ons, manual unpacked installation for Edge and Chromium-based browsers (`edge://`, `chrome://`, `brave://`, `vivaldi://`, `opera://`, `coccoc://`), and unpacked update instructions.
+
 ## [1.3.0] - 2026-12-16
 
 ### Added
