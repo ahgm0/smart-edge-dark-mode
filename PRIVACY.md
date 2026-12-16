@@ -30,7 +30,7 @@ Settings use `chrome.storage.sync` when available, with fallback to `chrome.stor
 
 * **`storage`:** Saves settings and operational state in sync or local extension storage.
 * **`alarms`:** Schedules periodic update checks.
-* **`activeTab` and `scripting`:** Reads the active page status and supports applying settings from the popup and test runner.
+* **`activeTab`:** Allows the popup to read the current tab's URL and communicate with its content script after user interaction.
 * **Host access (`<all_urls>`):** Allows the content script and stylesheet to operate on websites. Browser-internal and other protected pages are not accessible to the extension.
 
 ## 5. Contact

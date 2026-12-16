@@ -30,6 +30,7 @@
   const VISUAL_SCAN_MAX_ELEMENTS = 80;
   const VISUAL_SCAN_MAX_DURATION_MS = 4;
   const MIXED_BACKGROUND_IMAGE_MAX_SIZE = 160;
+  const LARGE_INTERACTIVE_REGION_MIN_CONTROLS = 8;
   let root = document.documentElement;
   let settings = null;
   let observer = null;
@@ -237,6 +238,20 @@
     return false;
   }
 
+  function isLargeInteractiveRegion(element) {
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    if (!viewportWidth || !viewportHeight) {
+      return false;
+    }
+
+    const rect = element.getBoundingClientRect();
+    return rect.width >= viewportWidth * 0.6
+      && rect.height >= viewportHeight * 0.6
+      && element.querySelectorAll(INTERACTIVE_CONTENT_SELECTOR).length
+        >= LARGE_INTERACTIVE_REGION_MIN_CONTROLS;
+  }
+
   function processVisualProtectionElement(element) {
     element.removeAttribute(PRESERVE_ATTRIBUTE);
     element.removeAttribute(BORDER_ATTRIBUTE);
@@ -290,8 +305,11 @@
           const textColor = getColorDetails(getComputedStyle(textElement).color);
           return textColor && textColor.alpha >= 0.65 && textColor.luminance >= 0.72;
         });
+      const shouldPreserveDarkPanel = isDarkBackground
+        && hasLightForeground
+        && !isLargeInteractiveRegion(element);
       if (hasVisibleTextOrInteractiveContent(element)
-        && !(isDarkBackground && hasLightForeground)) {
+        && !shouldPreserveDarkPanel) {
         return;
       }
       element.setAttribute(PRESERVE_ATTRIBUTE, "on");

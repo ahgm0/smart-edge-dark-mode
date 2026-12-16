@@ -96,8 +96,18 @@ function createElement(name, parentElement = null) {
       }
       return null;
     },
-    querySelectorAll() {
-      return [];
+    querySelectorAll(selector) {
+      const matchingElements = [];
+      function collectMatches(element) {
+        element.getChildren().forEach(child => {
+          if (child.matches(selector)) {
+            matchingElements.push(child);
+          }
+          collectMatches(child);
+        });
+      }
+      collectMatches(this);
+      return matchingElements;
     },
     getBoundingClientRect() {
       return bounds;
@@ -182,6 +192,8 @@ function createHarness(cachedSettings = null) {
     }
   };
   const window = {
+    innerWidth: 1024,
+    innerHeight: 768,
     matchMedia() {
       return { matches: true, addEventListener() {} };
     },
@@ -444,6 +456,28 @@ test("preserves dark panels with light text and interactive descendants", () => 
   }
 
   assert.equal(darkPanel.getAttribute("data-sedm-preserve"), "on");
+});
+
+test("does not preserve viewport-sized app shells around many controls", () => {
+  const harness = createHarness();
+  const appShell = createElement("div", harness.body);
+  appShell.backgroundColor = "rgb(0, 123, 139)";
+  appShell.setBounds({ width: 900, height: 700 });
+  for (let index = 0; index < 8; index += 1) {
+    const control = createElement("button", appShell);
+    control.isInteractive = true;
+    control.textColor = "rgb(255, 255, 255)";
+    control.textContent = `Tool ${index}`;
+    appShell.append(control);
+  }
+  harness.body.append(appShell);
+  harness.respondWithSettings();
+
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+
+  assert.equal(appShell.getAttribute("data-sedm-preserve"), null);
 });
 
 test("rechecks a protected ancestor when new interactive content is added", () => {

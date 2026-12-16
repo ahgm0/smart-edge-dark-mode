@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.4.12] - 2026-12-16
+
+### Changed
+
+- Remove an unused `scripting` permission and correct the documented permission list.
+- Clean up the popup logo markup and remove text-only styles from its image.
+- Bump the extension version for this maintenance cleanup.
+
+## [1.4.11] - 2026-12-16
+
+### Fixed
+
+- Avoid preserving a viewport-sized interactive app shell as one dark region, allowing its toolbar controls to darken independently.
+- Bump the extension version for large interactive-region handling.
+
+### Added
+
+- Add a regression test for large interactive shells while retaining protection for compact dark panels.
+
 ## [1.4.10] - 2026-12-14
 
 ### Fixed
