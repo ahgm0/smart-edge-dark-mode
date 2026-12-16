@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3.0] - 2026-12-16
+
+### Added
+
+- Automatically detect Microsoft Edge on desktop and mobile (`Edg`, `EdgA`, `EdgiOS`, `Edge`, and `userAgentData` brands) and replace the release download buttons with a direct Microsoft Edge Add-ons Store button.
+
 ## [1.2.3] - 2026-12-13
 
 ### Changed

@@ -3,7 +3,7 @@ const translations = {
     skip: "Skip to content", navFeatures: "Features", navHow: "How it works", navPrivacy: "Privacy", navGithub: "GitHub",
     eyebrow: "A little more night, a lot less glare", heroTitle: 'The web, <span class="serif-accent">after dark.</span>',
     heroBody: "Make bright websites easier on the eyes. Smart Edge Dark Mode adapts to your day and stays out of the way when a site already has its own dark theme.",
-    heroCta: "Get the extension", heroSecondary: "See how it works", heroNote: "Made for Microsoft Edge · Free and open source",
+    heroCta: "Get the extension", heroEdgeCta: "Get on Edge Add-ons", heroSecondary: "See how it works", heroNote: "Made for Microsoft Edge · Free and open source",
     heroNote2: "'' Based on Chromium, browsers like Chrome, Brave, Opera, etc. can try this too!",
     previewLabel: "Preview of the extension in a browser", mockKicker: "THE QUIET CORNER", mockHeadline: "A softer way<br>to read at night.",
     mockExtension: "DARK MODE", mockCurrent: "CURRENT SITE", mockMode: "Mode", mockAuto: "Auto", mockDark: "Dark Mode",
@@ -28,17 +28,18 @@ const translations = {
     privacyLink: "Read the full privacy notes", privacyPointOne: "No browsing history collected", privacyPointTwo: "No ads or tracking",
     privacyPointThree: "Open source code", closingLabel: "A SMALL CHANGE TO YOUR EVERYDAY",
     closingTitle: 'Give your eyes a <span class="serif-accent">softer place</span> to land.',
-    closingCta: "Get Smart Edge Dark Mode", closingFoot: "Free to use · Built for Microsoft Edge · No account needed",
-    footerText: "A calmer web, one page at a time.", footerGitHub: "GitHub", footerVersion: "Website version 1.2.2",
+    closingCta: "Get Smart Edge Dark Mode", closingEdgeCta: "Get on Edge Add-ons", closingFoot: "Free to use · Built for Microsoft Edge · No account needed",
+    footerText: "A calmer web, one page at a time.", footerGitHub: "GitHub", footerVersion: "Website version 1.3.0",
     releaseChecking: "Checking the latest stable release…", releaseAvailable: "Latest stable release: {version}",
     releaseCheckFailed: "Couldn't check the latest release. Try again later or ",
-    releaseFallbackLink: "open GitHub Releases"
+    releaseFallbackLink: "open GitHub Releases",
+    edgeDetected: "Microsoft Edge detected · Install from Edge Add-ons or "
   },
   vi: {
     skip: "Chuyển đến nội dung", navFeatures: "Tính năng", navHow: "Cách hoạt động", navPrivacy: "Quyền riêng tư", navGithub: "GitHub",
     eyebrow: "Dịu mắt hơn, bớt chói sáng", heroTitle: 'Lướt web <span class="serif-accent">êm dịu về đêm.</span>',
     heroBody: "Giúp website sáng dịu mắt hơn. Smart Edge Dark Mode tự điều chỉnh theo nhịp sinh hoạt và không can thiệp khi trang đã có giao diện tối riêng.",
-    heroCta: "Tải extension", heroSecondary: "Khám phá cách hoạt động", heroNote: "Dành cho Microsoft Edge · Miễn phí và mã nguồn mở",
+    heroCta: "Tải extension", heroEdgeCta: "Tải từ Edge Add-ons", heroSecondary: "Khám phá cách hoạt động", heroNote: "Dành cho Microsoft Edge · Miễn phí và mã nguồn mở",
     heroNote2: "'' Dựa trên nhân Chromium, các trình duyệt như: Chrome, Brave, Opera, v.v. cũng có thể thử!",
     previewLabel: "Bản xem trước extension trong trình duyệt", mockKicker: "GÓC YÊN TĨNH", mockHeadline: "Đọc ban đêm<br>dịu mắt hơn.",
     mockExtension: "CHẾ ĐỘ TỐI", mockCurrent: "TRANG HIỆN TẠI", mockMode: "Chế độ", mockAuto: "Tự động", mockDark: "Dark Mode",
@@ -63,11 +64,12 @@ const translations = {
     privacyLink: "Đọc đầy đủ về quyền riêng tư", privacyPointOne: "Không thu thập lịch sử duyệt web", privacyPointTwo: "Không quảng cáo hay theo dõi",
     privacyPointThree: "Mã nguồn mở", closingLabel: "MỘT THAY ĐỔI NHỎ MỖI NGÀY",
     closingTitle: 'Cho đôi mắt một <span class="serif-accent">không gian dịu hơn.</span>',
-    closingCta: "Tải Smart Edge Dark Mode", closingFoot: "Miễn phí · Dành cho Microsoft Edge · Không cần tài khoản",
-    footerText: "Lướt web dịu mắt hơn, từng trang một.", footerGitHub: "GitHub", footerVersion: "Phiên bản website 1.2.2",
+    closingCta: "Tải Smart Edge Dark Mode", closingEdgeCta: "Tải từ Edge Add-ons", closingFoot: "Miễn phí · Dành cho Microsoft Edge · Không cần tài khoản",
+    footerText: "Lướt web dịu mắt hơn, từng trang một.", footerGitHub: "GitHub", footerVersion: "Phiên bản website 1.3.0",
     releaseChecking: "Đang kiểm tra bản stable mới nhất…", releaseAvailable: "Bản stable mới nhất: {version}",
     releaseCheckFailed: "Không thể kiểm tra bản mới nhất. Hãy thử lại sau hoặc ",
-    releaseFallbackLink: "mở GitHub Releases"
+    releaseFallbackLink: "mở GitHub Releases",
+    edgeDetected: "Đã phát hiện Microsoft Edge · Cài từ Edge Add-ons hoặc "
   }
 };
 
@@ -76,12 +78,23 @@ const languageCode = document.querySelector(".language-code");
 const demoToggle = document.querySelector(".demo-toggle");
 const year = document.querySelector("#year");
 const releaseDownloads = document.querySelectorAll(".release-download");
+const edgeDownloads = document.querySelectorAll(".edge-store-download");
 const releaseVersions = document.querySelectorAll(".release-version");
 const releaseStatusMessage = document.querySelector(".release-status-message");
 const releaseFallbackLink = document.querySelector(".release-fallback");
 const latestReleaseUrl = "https://api.github.com/repos/ahgm0/smart-edge-dark-mode/releases/latest";
+const edgeStoreUrl = "https://microsoftedge.microsoft.com/addons/detail/smart-edge-dark-mode/ebfghemllfdefgajfabhmlfkppopghne";
 let latestReleaseVersion = "";
 let releaseStatusKey = "releaseChecking";
+
+function isMicrosoftEdge() {
+  const brands = navigator.userAgentData?.brands;
+  if (Array.isArray(brands) && brands.some((entry) => typeof entry?.brand === "string" && /microsoft\s*edge/i.test(entry.brand))) {
+    return true;
+  }
+  const userAgent = navigator.userAgent || "";
+  return /\b(?:Edg|EdgA|EdgiOS|Edge)\//i.test(userAgent);
+}
 
 function updateReleaseStatus() {
   const language = document.documentElement.lang;
@@ -146,8 +159,21 @@ async function loadLatestRelease() {
   updateReleaseStatus();
 }
 
+if (isMicrosoftEdge()) {
+  releaseDownloads.forEach((link) => {
+    link.hidden = true;
+  });
+  edgeDownloads.forEach((link) => {
+    link.href = edgeStoreUrl;
+    link.hidden = false;
+  });
+  releaseStatusKey = "edgeDetected";
+  releaseFallbackLink.hidden = false;
+} else {
+  loadLatestRelease();
+}
+
 setLanguage(navigator.language.toLowerCase().startsWith("vi") ? "vi" : "en");
-loadLatestRelease();
 languageButton.addEventListener("click", () => {
   setLanguage(document.documentElement.lang === "en" ? "vi" : "en");
 });
