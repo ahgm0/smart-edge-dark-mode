@@ -195,8 +195,7 @@ h1, h2, h3, p { margin-top: 0; }
 .footer-inner > p { margin: 0 auto 0 0; color: #777985; font-size: 10px; }
 .footer-links { display: flex; gap: 18px; color: #92939f; font-size: 10px; }
 .copyright { color: #696a75; font-size: 9px; display: flex; align-items: center; gap: 6px; }
-.author { padding: 2px 6px; border-radius: 4px; color: #000000; font-size: 20px; background: linear-gradient(90deg, #c6b5ff 0%, #a7e8d1 100%);
-}
+.author { padding: 2px 6px; border-radius: 4px; color: #000000; font-size: 20px; background: linear-gradient(90deg, #c6b5ff 0%, #a7e8d1 100%); cursor: progress; }
 
 @media (max-width: 900px) {
   .hero { grid-template-columns: 1fr 1fr; gap: 10px; }
