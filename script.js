@@ -87,7 +87,7 @@ const translations = {
     privacyPointThree: "Mã nguồn mở", closingLabel: "MỘT THAY ĐỔI NHỎ MỖI NGÀY",
     closingTitle: 'Cho đôi mắt một <span class="serif-accent">không gian dịu hơn.</span>',
     closingCta: "Tải Smart Edge Dark Mode", closingEdgeCta: "Tải từ Edge Add-ons", closingFoot: "Miễn phí · Dành cho Microsoft Edge · Không cần tài khoản",
-    footerText: "Lướt web dịu mắt hơn, từng trang một.", footerGitHub: "GitHub", footerVersion: "Phiên bản website 1.4.0",
+    footerText: "Lướt web dịu mắt hơn, từng trang một.", footerGitHub: "GitHub", footerVersion: "Phiên bản website 1.4.1",
     releaseChecking: "Đang kiểm tra bản stable mới nhất…", releaseAvailable: "Bản stable mới nhất: {version}",
     releaseCheckFailed: "Không thể kiểm tra bản mới nhất. Hãy thử lại sau hoặc ",
     releaseFallbackLink: "mở GitHub Releases",
