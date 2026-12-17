@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.4.1] - 2026-12-16
+
+### Added
+
+- Add version numbers on the `Download Button` like `"v1.4.4"` and add progress effect for author
+
 ## [1.4.0] - 2026-12-16
 
 ### Added

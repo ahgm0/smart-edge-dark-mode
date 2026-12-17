@@ -102,10 +102,13 @@ const year = document.querySelector("#year");
 const releaseDownloads = document.querySelectorAll(".release-download");
 const edgeDownloads = document.querySelectorAll(".edge-store-download");
 const releaseVersions = document.querySelectorAll(".release-version");
+const edgeVersions = document.querySelectorAll(".edge-version");
 const releaseStatusMessage = document.querySelector(".release-status-message");
 const releaseFallbackLink = document.querySelector(".release-fallback");
 const latestReleaseUrl = "https://api.github.com/repos/ahgm0/smart-edge-dark-mode/releases/latest";
-const edgeStoreUrl = "https://microsoftedge.microsoft.com/addons/detail/smart-edge-dark-mode/ebfghemllfdefgajfabhmlfkppopghne";
+const edgeAddonId = "ebfghemllfdefgajfabhmlfkppopghne";
+const edgeStoreUrl = `https://microsoftedge.microsoft.com/addons/detail/smart-edge-dark-mode/${edgeAddonId}`;
+const edgeVersionUrl = `https://img.shields.io/badge/dynamic/json?url=${encodeURIComponent(`https://microsoftedge.microsoft.com/addons/getproductdetailsbycrxid/${edgeAddonId}`)}&query=${encodeURIComponent("$.version")}&label=version`;
 let latestReleaseVersion = "";
 let releaseStatusKey = "releaseChecking";
 
@@ -181,6 +184,39 @@ async function loadLatestRelease() {
   updateReleaseStatus();
 }
 
+async function loadEdgeAddonVersion() {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+
+  try {
+    const response = await fetch(edgeVersionUrl, {
+      cache: "no-store",
+      signal: controller.signal
+    });
+    if (!response.ok) throw new Error(`Edge Add-ons version endpoint returned ${response.status}`);
+
+    const svgText = await response.text();
+    const match = svgText.match(/<title>version:\s*([^<]+)<\/title>/i);
+    const version = match?.[1]?.trim() || "";
+    if (!/^\d+(?:\.\d+)+$/.test(version)) {
+      throw new Error(`Unexpected Edge Add-ons version: "${version}"`);
+    }
+
+    const formattedVersion = `v${version}`;
+    edgeVersions.forEach((element) => {
+      element.textContent = formattedVersion;
+      element.hidden = false;
+    });
+  } catch (error) {
+    console.error("Unable to load the Smart Edge Dark Mode version from MS Edge Add-ons.", error);
+    edgeVersions.forEach((element) => {
+      element.hidden = true;
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 if (isMicrosoftEdge()) {
   releaseDownloads.forEach((link) => {
     link.hidden = true;
@@ -191,6 +227,7 @@ if (isMicrosoftEdge()) {
   });
   releaseStatusKey = "edgeDetected";
   releaseFallbackLink.hidden = false;
+  loadEdgeAddonVersion();
 } else {
   loadLatestRelease();
 }
