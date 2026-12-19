@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.4.14] - 2026-12-19
+
+### Fixed
+
+- Avoid treating dark-theme markers or `color-scheme` declarations as native dark mode when the effective page or sampled wrapper background is clearly light.
+- Do not treat a `color-scheme` declaration supporting both light and dark as a dark-only theme.
+- Preserve native-dark detection for dark backgrounds and keep detection dirty until the body is available.
+- Bump the extension version for native-theme false-positive handling.
+
+### Added
+
+- Add regression tests for false-positive markers, light `color-scheme` surfaces, and transparent root/body wrapper backgrounds.
+
 ## [1.4.12] - 2026-12-16
 
 ### Changed

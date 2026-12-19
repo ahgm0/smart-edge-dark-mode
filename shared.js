@@ -78,6 +78,7 @@
 
     return {
       alpha,
+      rgb,
       saturation: maximum === 0 ? 0 : (maximum - minimum) / maximum,
       brightness: maximum / 255,
       luminance

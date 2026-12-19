@@ -131,6 +131,8 @@ function createHarness(cachedSettings = null) {
   let settingsCallback;
   let backgroundSettingsRequests = 0;
   let computedStyleCalls = 0;
+  let lastReportedStatus = null;
+  let sampledElement = null;
   let clock = 0;
 
   const document = {
@@ -138,6 +140,9 @@ function createHarness(cachedSettings = null) {
     body,
     addEventListener(name, callback) {
       documentListeners.set(name, callback);
+    },
+    elementsFromPoint() {
+      return sampledElement ? [sampledElement] : [];
     },
     querySelectorAll() {
       return [];
@@ -220,8 +225,13 @@ function createHarness(cachedSettings = null) {
         if (message.type === "SEDM_GET_SETTINGS") {
           backgroundSettingsRequests += 1;
           settingsCallback = callback;
-        } else if (callback) {
-          callback();
+        } else {
+          if (message.type === "SEDM_REPORT_STATUS") {
+            lastReportedStatus = message.status;
+          }
+          if (callback) {
+            callback();
+          }
         }
       },
     },
@@ -252,7 +262,7 @@ function createHarness(cachedSettings = null) {
     getComputedStyle(element) {
       computedStyleCalls += 1;
       return {
-        colorScheme: "light",
+        colorScheme: element.colorScheme || "light",
         display: "block",
         visibility: "visible",
         opacity: "1",
@@ -290,8 +300,12 @@ function createHarness(cachedSettings = null) {
     computedStyleCalls: () => computedStyleCalls,
     documentListeners,
     idleCallbacks,
+    lastReportedStatus: () => lastReportedStatus,
     mutationObservers,
     root,
+    setSampledElement(element) {
+      sampledElement = element;
+    },
     respondWithSettings() {
       settingsCallback({ ok: true, settings: context.SmartEdgeDarkMode.DEFAULT_SETTINGS });
     },
@@ -320,6 +334,82 @@ test("uses cached settings without requesting them from the service worker", () 
   assert.equal(harness.backgroundSettingsRequests(), 0);
   assert.equal(harness.root.getAttribute("data-smart-edge-dark-mode"), "on");
   assert.equal(harness.idleCallbacks.length, 1);
+});
+
+test("ignores a dark theme marker when the effective page background is clearly light", () => {
+  const harness = createHarness();
+  harness.root.className = "dark";
+  harness.body.backgroundColor = "rgb(238, 238, 238)";
+  harness.respondWithSettings();
+
+  assert.equal(harness.lastReportedStatus().nativeDark, false);
+  assert.equal(harness.root.getAttribute("data-smart-edge-dark-mode"), "on");
+});
+
+test("keeps native dark detection when a dark marker has a dark background", () => {
+  const harness = createHarness();
+  harness.root.className = "dark";
+  harness.body.backgroundColor = "rgb(30, 30, 30)";
+  harness.respondWithSettings();
+
+  assert.equal(harness.lastReportedStatus().nativeDark, true);
+  assert.equal(harness.root.getAttribute("data-smart-edge-dark-mode"), null);
+});
+
+test("does not treat a dark color-scheme declaration as dark when the background is clearly light", () => {
+  const harness = createHarness();
+  harness.body.colorScheme = "dark";
+  harness.body.backgroundColor = "rgb(238, 238, 238)";
+  harness.respondWithSettings();
+
+  assert.equal(harness.lastReportedStatus().nativeDark, false);
+  assert.equal(harness.root.getAttribute("data-smart-edge-dark-mode"), "on");
+});
+
+test("does not treat a color-scheme supporting both light and dark as native dark mode", () => {
+  const harness = createHarness();
+  harness.root.colorScheme = "light dark";
+  harness.respondWithSettings();
+
+  assert.equal(harness.lastReportedStatus().nativeDark, false);
+  assert.equal(harness.root.getAttribute("data-smart-edge-dark-mode"), "on");
+});
+
+test("composites translucent page backgrounds before classifying them as clearly light", () => {
+  const harness = createHarness();
+  harness.root.backgroundColor = "rgb(0, 0, 0)";
+  harness.body.backgroundColor = "rgba(255, 255, 255, 0.65)";
+  harness.root.className = "dark";
+  harness.respondWithSettings();
+
+  assert.equal(harness.lastReportedStatus().nativeDark, true);
+  assert.equal(harness.root.getAttribute("data-smart-edge-dark-mode"), null);
+});
+
+test("checks a wrapper background when the root and body backgrounds are transparent", () => {
+  const harness = createHarness();
+  const wrapper = createElement("main", harness.body);
+  wrapper.backgroundColor = "rgb(238, 238, 238)";
+  harness.body.append(wrapper);
+  harness.setSampledElement(wrapper);
+  harness.root.className = "dark";
+  harness.respondWithSettings();
+
+  assert.equal(harness.lastReportedStatus().nativeDark, false);
+  assert.equal(harness.root.getAttribute("data-smart-edge-dark-mode"), "on");
+});
+
+test("preserves native dark detection for a dark wrapper background", () => {
+  const harness = createHarness();
+  const wrapper = createElement("main", harness.body);
+  wrapper.backgroundColor = "rgb(30, 30, 30)";
+  harness.body.append(wrapper);
+  harness.setSampledElement(wrapper);
+  harness.root.className = "dark";
+  harness.respondWithSettings();
+
+  assert.equal(harness.lastReportedStatus().nativeDark, true);
+  assert.equal(harness.root.getAttribute("data-smart-edge-dark-mode"), null);
 });
 
 test("does not preserve gradient regions containing text or controls", () => {

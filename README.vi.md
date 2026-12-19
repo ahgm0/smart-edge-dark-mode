@@ -17,7 +17,7 @@
 - **Force Dark:** Bỏ qua nhận diện native dark mode cho hostname khi extension nhận diện nhầm.
 - **Icon dark mode:** Hiển thị biểu tượng cửa sổ trình duyệt nền tối với trăng lưỡi liềm sáng trên thanh công cụ và trang quản lý extension.
 - **Giao diện đa ngôn ngữ:** Mặc định dùng ngôn ngữ giao diện Edge (tiếng Việt hoặc tiếng Anh); dùng nút lá cờ trong popup để đổi ngôn ngữ và lưu lựa chọn.
-- **Bảo vệ theme có sẵn:** Kiểm tra thuộc tính/class theme phổ biến, `color-scheme` và độ sáng nền thực tế của `<html>/<body>`. Nhận diện class theo token để tránh nhầm slug nội dung như `how-to-test-apps-in-dark-mode`.
+- **Bảo vệ theme có sẵn:** Đối chiếu thuộc tính/class theme phổ biến và `color-scheme` với nền hiệu dụng của `<html>/<body>`; lấy mẫu wrapper hiển thị khi hai phần tử này trong suốt. Nền sáng rõ không bị coi là native dark mode; nhận diện class theo token để tránh nhầm slug nội dung như `how-to-test-apps-in-dark-mode`.
 - **Xử lý giao diện pha trộn:** Giữ nguyên vùng có nền tối cục bộ hoặc màu bão hòa, làm tối phần sáng và tăng tương phản cho viền trung tính sáng.
 - **Bảo toàn media:** Hoàn nguyên màu cho ảnh, video, SVG, canvas, iframe và ảnh nền phát hiện được trong inline style hoặc stylesheet.
 - **Khởi động nhanh và hỗ trợ SPA:** Bật dark mode ngay khi có settings, sau đó quét vùng cần bảo vệ theo các lô ngắn lúc trình duyệt rảnh; theo dõi thay đổi theme/hình ảnh liên quan mà không quét lại toàn trang liên tục.

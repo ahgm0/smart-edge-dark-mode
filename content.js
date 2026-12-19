@@ -83,6 +83,106 @@
     return classValue.split(/\s+/).some(className => darkThemeClassPattern.test(className));
   }
 
+  function compositeBackground(foreground, background) {
+    const alpha = foreground.alpha + background.alpha * (1 - foreground.alpha);
+    if (alpha <= 0) {
+      return null;
+    }
+
+    const rgb = foreground.rgb.map((channel, index) => (
+      channel * foreground.alpha
+      + background.rgb[index] * background.alpha * (1 - foreground.alpha)
+    ) / alpha);
+    return getColorDetails(`rgba(${rgb.join(", ")}, ${alpha})`);
+  }
+
+  function getBackgroundState(elements) {
+    let background = null;
+    let needsWrapperCheck = false;
+
+    for (const element of elements) {
+      try {
+        const style = getComputedStyle(element);
+        if (style.backgroundImage && style.backgroundImage !== "none") {
+          return null;
+        }
+
+        const layer = getColorDetails(style.backgroundColor);
+        if (!layer) {
+          needsWrapperCheck = true;
+          continue;
+        }
+        background = background
+          ? compositeBackground(layer, background)
+          : layer;
+      } catch {
+        needsWrapperCheck = true;
+      }
+    }
+
+    if (background && background.alpha >= 0.65) {
+      if (background.luminance >= 0.55) {
+        return "light";
+      }
+      if (background.luminance < 0.18) {
+        return "dark";
+      }
+    } else {
+      needsWrapperCheck = true;
+    }
+
+    if (!needsWrapperCheck || typeof document.elementsFromPoint !== "function") {
+      return null;
+    }
+
+    const body = document.body;
+    if (!body) {
+      return null;
+    }
+
+    const samplePoints = [
+      [2, 2],
+      [window.innerWidth - 3, 2],
+      [2, window.innerHeight - 3],
+      [window.innerWidth - 3, window.innerHeight - 3],
+      [Math.floor(window.innerWidth / 2), Math.floor(window.innerHeight / 2)]
+    ];
+    let lightSamples = 0;
+    let darkSamples = 0;
+
+    for (const [x, y] of samplePoints) {
+      const hit = document.elementsFromPoint(x, y)
+        .find(element => element && element.nodeType === 1);
+      let element = hit;
+      while (element && element !== body && element !== getRootElement()) {
+        try {
+          const style = getComputedStyle(element);
+          if (style.backgroundImage && style.backgroundImage !== "none") {
+            break;
+          }
+
+          const details = getColorDetails(style.backgroundColor);
+          if (details && details.alpha >= 0.65) {
+            if (details.luminance >= 0.55) {
+              lightSamples += 1;
+            } else if (details.luminance < 0.18) {
+              darkSamples += 1;
+            }
+            break;
+          }
+        } catch {
+          break;
+        }
+        element = element.parentElement;
+      }
+    }
+
+    if (lightSamples >= 3) {
+      return "light";
+    }
+    return darkSamples >= 3 ? "dark" : null;
+  }
+
   const getColorDetails = SmartEdgeDarkMode.getColorDetails;
   const isDarkColor = SmartEdgeDarkMode.isDarkColor;
 
@@ -441,16 +541,13 @@
     const body = document.body;
     const elements = [rootElement, body].filter(Boolean);
     const markerFound = elements.some(hasDarkMarker);
+    const backgroundState = getBackgroundState(elements);
     const colorSchemeFound = elements.some(element => {
       try {
-        return /\bdark\b/i.test(getComputedStyle(element).colorScheme);
-      } catch {
-        return false;
-      }
-    });
-    const darkBackgroundFound = elements.some(element => {
-      try {
-        return isDarkColor(getComputedStyle(element).backgroundColor);
+        const colorSchemes = getComputedStyle(element).colorScheme
+          .toLowerCase()
+          .split(/\s+/);
+        return colorSchemes.includes("dark") && !colorSchemes.includes("light");
       } catch {
         return false;
       }
@@ -459,8 +556,10 @@
     if (wasActive) {
       rootElement.setAttribute(ACTIVE_ATTRIBUTE, "on");
     }
-    cachedNativeDark = markerFound || colorSchemeFound || darkBackgroundFound;
-    nativeDarkDetectionDirty = false;
+    cachedNativeDark = backgroundState === "light"
+      ? false
+      : backgroundState === "dark" || markerFound || colorSchemeFound;
+    nativeDarkDetectionDirty = !body;
     return cachedNativeDark;
   }
 

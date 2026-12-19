@@ -17,7 +17,7 @@
 - **Force Dark:** Override native-dark detection for a hostname when detection is incorrect.
 - **Dark-mode icon:** Show a dark browser-window icon with a bright crescent symbol in the toolbar and extension listing.
 - **Localized interface:** Use Vietnamese when the Edge UI language is Vietnamese; use English for all other locales. Switch between them with the flag button in the popup; your selection is saved.
-- **Native-theme protection:** Check common theme attributes/classes, computed `color-scheme`, and root/body background luminance. Theme class matching avoids false positives from unrelated slugs such as `how-to-test-apps-in-dark-mode`.
+- **Native-theme protection:** Check common theme attributes/classes and computed `color-scheme` against the effective root/body background, sampling visible wrappers when those backgrounds are transparent. Clearly light surfaces do not count as native dark mode; theme class matching avoids unrelated slugs such as `how-to-test-apps-in-dark-mode`.
 - **Mixed-theme handling:** Preserve locally dark or saturated color regions while darkening bright areas; improve the contrast of light neutral borders.
 - **Media protection:** Restore the original colors of images, video, SVG, canvas, iframes, and detected inline or stylesheet-defined background images.
 - **Responsive startup and SPA support:** Apply dark mode as soon as settings are available, then scan visual protections in short idle-time batches; watch relevant theme and visual changes without repeatedly rescanning the whole page.
