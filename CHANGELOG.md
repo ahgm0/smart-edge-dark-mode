@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.4.2] - 2026-12-16
+
+### Changed
+
+- Changed edge icon to real Edge icon.
+
 ## [1.4.1] - 2026-12-16
 
 ### Added
