@@ -321,15 +321,9 @@ async function cleanupExpiredNoticeTab() {
   }
 }
 
-async function openUpdateNoticeTab(version, previousVersion, notes, releaseUrl) {
-  const query = new URLSearchParams({
-    v: version,
-    from: previousVersion || "",
-    url: releaseUrl || "",
-    notes: JSON.stringify(notes || []),
-    closeMs: String(UPDATE_NOTICE_CLOSE_MS)
-  });
-  const url = chrome.runtime.getURL(`${UPDATE_NOTICE_PAGE}?${query.toString()}`);
+async function openUpdateNoticeTab(version) {
+  const baseUrl = chrome.runtime.getURL(UPDATE_NOTICE_PAGE);
+  const url = version ? `${baseUrl}?v=${encodeURIComponent(version)}` : baseUrl;
 
   // Luôn mở 1 tab mới ngay trong cửa sổ hiện tại
   const tab = await chrome.tabs.create({ url, active: true });
@@ -367,20 +361,38 @@ chrome.runtime.onInstalled.addListener(async details => {
   }
 
   if (details && details.reason === "update") {
-    const currentVersion = chrome.runtime.getManifest().version;
-    const previousVersion = details.previousVersion || "";
-    const noticeStore = await chrome.storage.local.get([UPDATE_NOTICE_KEY, UPDATE_STATUS_KEY]);
-    const prevNotice = noticeStore[UPDATE_NOTICE_KEY];
-    const cachedRelease = latestRelease || noticeStore[UPDATE_STATUS_KEY];
+  const currentVersion = chrome.runtime.getManifest().version;
+  const previousVersion = details.previousVersion || "";
+  const noticeStore = await chrome.storage.local.get([UPDATE_NOTICE_KEY, UPDATE_STATUS_KEY]);
+  const prevNotice = noticeStore[UPDATE_NOTICE_KEY];
+  const cachedRelease = latestRelease || noticeStore[UPDATE_STATUS_KEY];
 
-    if (!prevNotice || prevNotice.version !== currentVersion || !prevNotice.shown) {
-      const notes = cachedRelease && Array.isArray(cachedRelease.notes)
-        ? cachedRelease.notes
-        : [];
-      const releaseUrl = cachedRelease && typeof cachedRelease.releaseUrl === "string"
-        ? cachedRelease.releaseUrl
-        : "";
+  const shouldOpen = !prevNotice
+    || prevNotice.version !== currentVersion
+    || prevNotice.previousVersion !== previousVersion
+    || !prevNotice.shown;
 
+  if (shouldOpen) {
+    const notes = cachedRelease && Array.isArray(cachedRelease.notes)
+      ? cachedRelease.notes
+      : [];
+    const releaseUrl = cachedRelease && typeof cachedRelease.releaseUrl === "string"
+      ? cachedRelease.releaseUrl
+      : "";
+
+    await chrome.storage.local.set({
+      [UPDATE_NOTICE_KEY]: {
+        version: currentVersion,
+        previousVersion,
+        notes,
+        releaseUrl,
+        shown: false,
+        updatedAt: Date.now()
+      }
+    });
+
+    try {
+      await openUpdateNoticeTab(currentVersion, previousVersion, notes, releaseUrl);
       await chrome.storage.local.set({
         [UPDATE_NOTICE_KEY]: {
           version: currentVersion,
@@ -391,14 +403,11 @@ chrome.runtime.onInstalled.addListener(async details => {
           updatedAt: Date.now()
         }
       });
-
-      try {
-        await openUpdateNoticeTab(currentVersion, previousVersion, notes, releaseUrl);
-      } catch (error) {
-        console.error("Smart Edge Dark Mode could not open update notice tab:", error);
-      }
+    } catch (error) {
+      console.error("Smart Edge Dark Mode could not open update notice tab:", error);
     }
   }
+}
 });
 
 chrome.runtime.onStartup.addListener(() => {

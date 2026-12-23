@@ -20,8 +20,12 @@
         </header>
 
         <section class="notes-box" aria-label="Thay đổi trong bản cập nhật">
-          <h2>Thay đổi nổi bật</h2>
-          <ul id="notesList" class="notes-list"></ul>
+          <div class="notes-head">
+            <h2>Chi tiết bản cập nhật</h2>
+            <span id="notesCount" class="notes-meta"></span>
+          </div>
+          <div id="notesContent" class="notes-markdown"></div>
+          <ul id="notesList" class="notes-list" hidden></ul>
         </section>
 
         <div class="meter" aria-hidden="true">

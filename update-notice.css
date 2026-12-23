@@ -21,11 +21,11 @@ body {
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
 }
 
 .card {
-  width: min(100%, 360px);
+  width: 100%;
   display: grid;
   gap: 14px;
   padding: 18px;
@@ -74,17 +74,82 @@ h1 {
 }
 
 .notes-box {
-  padding: 11px 12px;
+  padding: 14px 16px;
   border: 1px solid #2c2b3a;
   border-radius: 10px;
   background: rgba(16, 17, 26, 0.72);
+  max-height: min(65vh, 720px);
+  overflow-y: auto;
+}
+
+.notes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 
 .notes-box h2 {
-  margin: 0 0 7px;
+  margin: 0;
   color: #c9c7d3;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
+}
+
+.notes-meta {
+  color: #8f8ca1;
+  font-size: 11px;
+}
+
+.notes-markdown {
+  color: #dcd9e8;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.notes-markdown h1,
+.notes-markdown h2,
+.notes-markdown h3 {
+  margin: 16px 0 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: #f3f2f8;
+  font-weight: 650;
+}
+
+.notes-markdown h1:first-child,
+.notes-markdown h2:first-child,
+.notes-markdown h3:first-child {
+  margin-top: 0;
+}
+
+.notes-markdown h2 { font-size: 16px; }
+.notes-markdown h3 { font-size: 14px; }
+
+.notes-markdown p {
+  margin: 0 0 10px;
+}
+
+.notes-markdown ul {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
+
+.notes-markdown li {
+  line-height: 1.5;
+}
+
+.notes-markdown code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(118, 88, 245, 0.2);
+  border: 1px solid rgba(176, 157, 255, 0.22);
+  color: #e6dfff;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.9em;
 }
 
 .notes-list {
@@ -149,4 +214,13 @@ h1 {
 .btn:focus-visible {
   border-color: #8c75ff;
   outline: none;
+}
+
+@media (min-width: 768px) {
+  .card {
+    width: 65vw;
+    max-width: 960px;
+    padding: 24px 28px;
+    gap: 18px;
+  }
 }
