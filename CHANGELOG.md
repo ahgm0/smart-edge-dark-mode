@@ -6,6 +6,11 @@
 
 - Add a link to the extension's GitHub page in the popup.
 
+### Changed
+
+- Center the popup content vertically and remove the fixed height, allowing it to grow with its content.
+- Make header always on top, and blur the background behind it when the popup is scrolled.
+
 ## [1.4.14] - 2026-12-19
 
 ### Fixed
