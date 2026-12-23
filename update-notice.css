@@ -1,0 +1,152 @@
+:root {
+  color-scheme: dark;
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(124, 92, 255, 0.22), transparent 52%),
+    #10111a;
+  color: #f3f2f8;
+}
+
+.shell {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+}
+
+.card {
+  width: min(100%, 360px);
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid rgba(176, 157, 255, 0.34);
+  border-radius: 14px;
+  background: rgba(25, 25, 37, 0.94);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.icon {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  border-radius: 11px;
+  border: 1px solid rgba(176, 157, 255, 0.3);
+  background: #211b3c;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(118, 88, 245, 0.22);
+  color: #c6b8ff;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+}
+
+h1 {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.subtitle {
+  margin: 2px 0 0;
+  color: #a4a2b4;
+  font-size: 12px;
+}
+
+.notes-box {
+  padding: 11px 12px;
+  border: 1px solid #2c2b3a;
+  border-radius: 10px;
+  background: rgba(16, 17, 26, 0.72);
+}
+
+.notes-box h2 {
+  margin: 0 0 7px;
+  color: #c9c7d3;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.notes-list {
+  margin: 0;
+  padding-left: 16px;
+  display: grid;
+  gap: 5px;
+  color: #dcd9e8;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.meter {
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #2a2938;
+}
+
+.meter-fill {
+  width: 100%;
+  height: 100%;
+  background: #7658f5;
+  transform-origin: left center;
+  animation: auto-close var(--auto-close-duration, 30s) linear forwards;
+}
+
+@keyframes auto-close {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.link {
+  color: #b4a5ff;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.btn {
+  margin-left: auto;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid #3d3b4d;
+  border-radius: 8px;
+  background: #1b1a26;
+  color: #f3f2f8;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn:hover,
+.btn:focus-visible {
+  border-color: #8c75ff;
+  outline: none;
+}

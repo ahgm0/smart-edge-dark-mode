@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.4.16] - 2026-12-23
+
+### Added
+
+- Add auto popup changelog display when a new extension version is installed or updated.
+
 ## [1.4.15] - 2026-12-23
 
 ### Added
@@ -8,7 +14,7 @@
 
 ### Changed
 
-- Center the popup content vertically and remove the fixed height, allowing it to grow with its content.
+- Center the popup content horizontally.
 - Make header always on top, and blur the background behind it when the popup is scrolled.
 
 ## [1.4.14] - 2026-12-19

@@ -6,6 +6,8 @@
     scheduleEnd: "06:00"
   });
 
+  const UPDATE_NOTICE_CLOSE_MS = 30000;
+
   function isValidTime(value) {
     return typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
   }
@@ -147,6 +149,7 @@
 
   globalThis.SmartEdgeDarkMode = Object.freeze({
     DEFAULT_SETTINGS,
+    UPDATE_NOTICE_CLOSE_MS,
     isValidTime,
     normalizeSettings,
     getColorDetails,
