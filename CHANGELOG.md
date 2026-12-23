@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.4.15] - 2026-12-23
+
+### Added
+
+- Add a link to the extension's GitHub page in the popup.
+
 ## [1.4.14] - 2026-12-19
 
 ### Fixed

@@ -83,6 +83,9 @@
   "viewRelease": {
     "message": "View release on GitHub"
   },
+  "viewExtensionGithub": {
+    "message": "View extension on GitHub"
+  },
   "popupFooter": {
     "message": "Overrides are saved per hostname."
   },

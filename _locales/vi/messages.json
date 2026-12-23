@@ -83,6 +83,9 @@
   "viewRelease": {
     "message": "Xem bản cập nhật trên GitHub"
   },
+  "viewExtensionGithub": {
+    "message": "Xem extension trên GitHub"
+  },
   "popupFooter": {
     "message": "Ghi đè được lưu riêng theo hostname."
   },
