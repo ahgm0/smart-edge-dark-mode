@@ -68,6 +68,11 @@ test("classifies dark, saturated, light, and overlay gradients", () => {
   );
   assert.equal(whiteScrim.isDarkOverlay, false);
 
+  const layeredScrim = shared.getGradientSummary(
+    'linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url("https://example.com/cover.jpg#fff")'
+  );
+  assert.equal(layeredScrim.isDarkOverlay, true);
+
   assert.equal(shared.getGradientSummary('url("photo.jpg")'), null);
 });
 

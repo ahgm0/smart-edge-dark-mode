@@ -896,3 +896,52 @@ test("preserves dark saturated brand gradients and stops light-ancestor text con
   assert.equal(appShellSection.getAttribute("data-sedm-preserve"), null);
   assert.equal(shellLabel.getAttribute("data-sedm-text-contrast"), null);
 });
+
+test("preserves background-image banners layered with an inline dark scrim gradient", () => {
+  const harness = createHarness();
+  const banner = createElement("section", harness.body);
+  banner.backgroundImage = 'linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url("cover.jpg")';
+  banner.setBounds({ width: 935, height: 94 });
+  const heading = createElement("h2", banner);
+  heading.textColor = "rgb(255, 255, 255)";
+  heading.textContent = "Featured today";
+  banner.append(heading);
+  harness.body.append(banner);
+  harness.respondWithSettings();
+
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+
+  assert.equal(banner.getAttribute("data-sedm-background"), "on");
+  assert.equal(heading.getAttribute("data-sedm-text-contrast"), null);
+});
+
+test("preserves translucent dark overlay badges with light foreground text", () => {
+  const harness = createHarness();
+  const badge = createElement("div", harness.body);
+  badge.backgroundColor = "rgba(0, 0, 0, 0.59)";
+  badge.textColor = "rgb(255, 255, 255)";
+  badge.textContent = "Collection";
+  badge.setBounds({ width: 96, height: 24 });
+
+  const iconWrapper = createElement("div", harness.body);
+  iconWrapper.backgroundColor = "rgba(0, 0, 0, 0.51)";
+  iconWrapper.setBounds({ width: 42, height: 42 });
+  const icon = createElement("span", iconWrapper);
+  icon.textColor = "rgb(255, 255, 255)";
+  icon.textContent = "more_horiz";
+  iconWrapper.append(icon);
+
+  harness.body.append(badge);
+  harness.body.append(iconWrapper);
+  harness.respondWithSettings();
+
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+
+  assert.equal(badge.getAttribute("data-sedm-preserve"), "on");
+  assert.equal(iconWrapper.getAttribute("data-sedm-preserve"), "on");
+  assert.equal(icon.getAttribute("data-sedm-text-contrast"), null);
+});

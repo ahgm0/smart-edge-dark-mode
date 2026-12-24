@@ -132,7 +132,8 @@
     if (!backgroundImage || !/(?:repeating-)?(?:linear|radial|conic)-gradient\(/i.test(backgroundImage)) {
       return [];
     }
-    const tokens = backgroundImage.match(
+    const withoutUrls = backgroundImage.replace(/url\((?:"[^"]*"|'[^']*'|[^)]*)\)/gi, "");
+    const tokens = withoutUrls.match(
       /rgba?\([^)]+\)|#[0-9a-f]{3,8}\b/gi
     ) || [];
     return tokens.map(parseColorToken).filter(Boolean);

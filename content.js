@@ -516,9 +516,12 @@
       const targetRect = target.getBoundingClientRect();
       const isCompactImage = targetRect.width <= MIXED_BACKGROUND_IMAGE_MAX_SIZE
         && targetRect.height <= MIXED_BACKGROUND_IMAGE_MAX_SIZE;
+      const inlineGradient = getGradientSummary(style.backgroundImage);
+      const hasDarkInlineScrim = Boolean(inlineGradient && inlineGradient.isDarkOverlay);
       const hasDarkScrim = hasMixedContent
         && !isLargeInteractiveRegion(target)
-        && (hasDarkPseudoOverlay(element)
+        && (hasDarkInlineScrim
+          || hasDarkPseudoOverlay(element)
           || (target !== element && hasDarkPseudoOverlay(target)));
       const isMediaCardWithLightText = hasMixedContent
         && !isLargeInteractiveRegion(target)
@@ -546,6 +549,16 @@
       && background.alpha >= 0.65
       && (background.saturation >= 0.42 || background.luminance < 0.18)) {
       evaluateColoredSurface(element, foreground, background.luminance < 0.18);
+      return;
+    }
+
+    if (background
+      && background.alpha >= 0.4
+      && background.luminance < 0.18
+      && !isLargeInteractiveRegion(element)
+      && hasLightForegroundText(element, foreground)) {
+      element.setAttribute(PRESERVE_ATTRIBUTE, "on");
+      clearDescendantProtections(element);
       return;
     }
 

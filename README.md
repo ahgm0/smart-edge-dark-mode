@@ -23,7 +23,7 @@
 - **Responsive startup and SPA support:** Apply dark mode as soon as settings are available, then scan visual protections in short idle-time batches; watch relevant theme and visual changes without repeatedly rescanning the whole page.
 - **Sync and fallback:** Store settings in `chrome.storage.sync`, falling back to `chrome.storage.local` if sync storage is unavailable.
 - **Update checks:** Check the latest stable GitHub Release on installation, browser startup, and daily. The popup shows whether an update is available and links to the release; unpacked extensions still require a manual download and reload.
-- **Automated live-site checks:** Open the popup's **Test websites** page to check light sites, native-dark-capable sites, and mixed-theme pages. Temporary test overrides are applied per tab and are not saved.
+- **Automated live-site checks:** Open the popup's **Test websites** page to check all 26 sites from `test_web_list` plus the existing regression sites (32 unique sites total). Temporary test overrides are applied per tab and are not saved.
 
 ## 🚀 Install in Microsoft Edge
 

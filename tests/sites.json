@@ -22,6 +22,167 @@
       "setupKey": "siteGithubSetup"
     },
     {
+      "nameKey": "siteHoathinh3dName",
+      "url": "https://hoathinh3d.ee/",
+      "expected": "adaptive",
+      "groupKey": "siteUserListGroup",
+      "setupKey": "siteAdaptiveSetup"
+    },
+    {
+      "nameKey": "siteMcpelifeName",
+      "url": "https://mcpelife.com/",
+      "expected": "adaptive",
+      "groupKey": "siteUserListGroup",
+      "setupKey": "siteAdaptiveSetup"
+    },
+    {
+      "nameKey": "siteAternosName",
+      "url": "https://aternos.org/",
+      "expected": "adaptive",
+      "groupKey": "siteUserListGroup",
+      "setupKey": "siteAdaptiveSetup"
+    },
+    {
+      "nameKey": "siteDtvEbookName",
+      "url": "https://dtv-ebook.com.vn/",
+      "expected": "adaptive",
+      "groupKey": "siteUserListGroup",
+      "setupKey": "siteAdaptiveSetup"
+    },
+    {
+      "nameKey": "siteTruyenqqName",
+      "url": "https://truyenqq.com.vn/",
+      "expected": "adaptive",
+      "groupKey": "siteUserListGroup",
+      "setupKey": "siteAdaptiveSetup"
+    },
+    {
+      "nameKey": "siteDntuStudentName",
+      "url": "https://sv.dntu.edu.vn/",
+      "expected": "adaptive",
+      "groupKey": "siteUserListGroup",
+      "setupKey": "siteAdaptiveSetup"
+    },
+    {
+      "nameKey": "siteDntuExamName",
+      "url": "https://khaothidbcl.dntu.edu.vn/",
+      "expected": "adaptive",
+      "groupKey": "siteUserListGroup",
+      "setupKey": "siteAdaptiveSetup"
+    },
+    {
+      "nameKey": "siteDntuCanvasName",
+      "url": "https://canvas.dntu.edu.vn/",
+      "expected": "adaptive",
+      "groupKey": "siteUserListGroup",
+      "setupKey": "siteAdaptiveSetup"
+    },
+    {
+      "nameKey": "siteAnimevietsubName",
+      "url": "https://animevietsub.zone/",
+      "expected": "adaptive",
+      "groupKey": "siteUserListGroup",
+      "setupKey": "siteAdaptiveSetup"
+    },
+    {
+      "nameKey": "siteAnimevsubName",
+      "url": "https://animevsub.to/",
+      "expected": "adaptive",
+      "groupKey": "siteUserListGroup",
+      "setupKey": "siteAdaptiveSetup"
+    },
+    {
+      "nameKey": "siteTrivietscName",
+      "url": "https://trivietsc.com/",
+      "expected": "adaptive",
+      "groupKey": "siteUserListGroup",
+      "setupKey": "siteAdaptiveSetup"
+    },
+    {
+      "nameKey": "siteMorphePatchesName",
+      "url": "https://morphe-patches.software/",
+      "expected": "adaptive",
+      "groupKey": "siteUserListGroup",
+      "setupKey": "siteAdaptiveSetup"
+    },
+    {
+      "nameKey": "siteHutechTalentName",
+      "url": "https://itgottalent.hutech.edu.vn/",
+      "expected": "adaptive",
+      "groupKey": "siteUserListGroup",
+      "setupKey": "siteAdaptiveSetup"
+    },
+    {
+      "nameKey": "siteApkmirrorName",
+      "url": "https://www.apkmirror.com/",
+      "expected": "adaptive",
+      "groupKey": "siteUserListGroup",
+      "setupKey": "siteAdaptiveSetup"
+    },
+    {
+      "nameKey": "siteJustDanceName",
+      "url": "https://justdancenowplus.ru/",
+      "expected": "adaptive",
+      "groupKey": "siteUserListGroup",
+      "setupKey": "siteAdaptiveSetup"
+    },
+    {
+      "nameKey": "siteLiteapksName",
+      "url": "https://liteapks.com/",
+      "expected": "adaptive",
+      "groupKey": "siteUserListGroup",
+      "setupKey": "siteAdaptiveSetup"
+    },
+    {
+      "nameKey": "siteApkmodyName",
+      "url": "https://apkmody.com/",
+      "expected": "adaptive",
+      "groupKey": "siteUserListGroup",
+      "setupKey": "siteAdaptiveSetup"
+    },
+    {
+      "nameKey": "siteApkcubeName",
+      "url": "https://apkcube.com/",
+      "expected": "adaptive",
+      "groupKey": "siteUserListGroup",
+      "setupKey": "siteAdaptiveSetup"
+    },
+    {
+      "nameKey": "siteDntuItName",
+      "url": "https://khoacntt.dntu.edu.vn/",
+      "expected": "adaptive",
+      "groupKey": "siteUserListGroup",
+      "setupKey": "siteAdaptiveSetup"
+    },
+    {
+      "nameKey": "siteEltnglName",
+      "url": "https://learn.eltngl.com/",
+      "expected": "adaptive",
+      "groupKey": "siteUserListGroup",
+      "setupKey": "siteAdaptiveSetup"
+    },
+    {
+      "nameKey": "siteGoogleMapsName",
+      "url": "https://www.google.com/maps/",
+      "expected": "adaptive",
+      "groupKey": "siteUserListGroup",
+      "setupKey": "siteAdaptiveSetup"
+    },
+    {
+      "nameKey": "siteSlidewpptName",
+      "url": "https://slidewppt.vn/cac-mau-slide/",
+      "expected": "adaptive",
+      "groupKey": "siteUserListGroup",
+      "setupKey": "siteAdaptiveSetup"
+    },
+    {
+      "nameKey": "siteEnglishPracticeName",
+      "url": "https://englishpracticetest.net/#",
+      "expected": "adaptive",
+      "groupKey": "siteUserListGroup",
+      "setupKey": "siteAdaptiveSetup"
+    },
+    {
       "nameKey": "siteYoutubeName",
       "url": "https://www.youtube.com/",
       "expected": "native-dark",

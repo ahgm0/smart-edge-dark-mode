@@ -159,7 +159,7 @@
     "message": "Website tests"
   },
   "runnerIntro": {
-    "message": "Compare the extension's actual behavior on light sites, sites with native dark mode, and mixed-theme pages."
+    "message": "Check light pages, native-dark detection, mixed-theme regressions, and every site from your test list."
   },
   "runnerStart": {
     "message": "Run tests"
@@ -168,7 +168,7 @@
     "message": "Before you run"
   },
   "runnerNotice": {
-    "message": "Set GitHub, YouTube, and Reddit to dark mode first. Tests use temporary per-tab settings without saving overrides; test tabs close after results are read."
+    "message": "Set GitHub, YouTube, and Reddit to dark mode first. Test-list sites pass when dark mode is applied or a native dark theme is correctly skipped. Temporary per-tab settings are not saved; test tabs close after results are read."
   },
   "runnerLoading": {
     "message": "Loading test sites..."
@@ -202,6 +202,15 @@
   },
   "runnerNativeMissing": {
     "message": "Native dark mode was not detected; make sure dark mode is enabled on the website."
+  },
+  "runnerAdaptiveApplied": {
+    "message": "Dark Mode was applied to this site."
+  },
+  "runnerAdaptiveSkipped": {
+    "message": "Native dark mode was detected and the extension correctly skipped this site."
+  },
+  "runnerAdaptiveInvalid": {
+    "message": "The extension neither applied dark mode nor reported a native-dark skip."
   },
   "runnerMixedProtected": {
     "message": "The light background was darkened; $1 colored or dark regions were preserved."
@@ -244,6 +253,12 @@
   },
   "siteLightGroup": {
     "message": "Light-page controls"
+  },
+  "siteUserListGroup": {
+    "message": "Sites from test_web_list"
+  },
+  "siteAdaptiveSetup": {
+    "message": "No setup required. Either applied dark mode or a correct native-dark skip passes."
   },
   "siteNoSetup": {
     "message": "No setup required. Dark Mode should be applied to this page."
@@ -295,5 +310,28 @@
   },
   "siteDntuSetup": {
     "message": "Check that faculty card background photos, dark image overlays, and deep-red brand gradients are preserved."
-  }
+  },
+  "siteHoathinh3dName": { "message": "Hoathinh3d.ee" },
+  "siteMcpelifeName": { "message": "Mcpelife.com" },
+  "siteAternosName": { "message": "Aternos.org" },
+  "siteDtvEbookName": { "message": "Dtv-ebook.com.vn" },
+  "siteTruyenqqName": { "message": "Truyenqq.com.vn" },
+  "siteDntuStudentName": { "message": "DNTU Student Portal" },
+  "siteDntuExamName": { "message": "DNTU Examination Portal" },
+  "siteDntuCanvasName": { "message": "DNTU Canvas" },
+  "siteAnimevietsubName": { "message": "Animevietsub.zone" },
+  "siteAnimevsubName": { "message": "Animevsub.to" },
+  "siteTrivietscName": { "message": "Trivietsc.com" },
+  "siteMorphePatchesName": { "message": "Morphe Patches" },
+  "siteHutechTalentName": { "message": "HUTECH IT Got Talent" },
+  "siteApkmirrorName": { "message": "APKMirror" },
+  "siteJustDanceName": { "message": "Just Dance Now Plus" },
+  "siteLiteapksName": { "message": "LiteAPKs" },
+  "siteApkmodyName": { "message": "APKMODy" },
+  "siteApkcubeName": { "message": "APKCube" },
+  "siteDntuItName": { "message": "DNTU Faculty of Information Technology" },
+  "siteEltnglName": { "message": "National Geographic Learning" },
+  "siteGoogleMapsName": { "message": "Google Maps" },
+  "siteSlidewpptName": { "message": "SlideWppt" },
+  "siteEnglishPracticeName": { "message": "English Practice Test" }
 }

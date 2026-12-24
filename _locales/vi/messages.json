@@ -159,7 +159,7 @@
     "message": "Kiểm thử website"
   },
   "runnerIntro": {
-    "message": "Đối chiếu trạng thái thực tế của extension trên các trang sáng, trang có native dark mode và trang có giao diện pha trộn."
+    "message": "Kiểm tra trang sáng, nhận diện native dark, các hồi quy giao diện pha trộn và toàn bộ website trong danh sách test của bạn."
   },
   "runnerStart": {
     "message": "Chạy kiểm thử"
@@ -168,7 +168,7 @@
     "message": "Lưu ý trước khi chạy"
   },
   "runnerNotice": {
-    "message": "Đặt GitHub, YouTube và Reddit sang dark mode trước. Bài test áp dụng cấu hình tạm theo từng tab, không lưu override; các tab kiểm thử sẽ tự đóng sau khi đọc kết quả."
+    "message": "Đặt GitHub, YouTube và Reddit sang dark mode trước. Website trong danh sách test đạt nếu extension áp dụng dark mode hoặc bỏ qua chính xác trang đã có native dark. Cấu hình từng tab chỉ là tạm thời; tab test sẽ tự đóng sau khi đọc kết quả."
   },
   "runnerLoading": {
     "message": "Đang tải danh sách kiểm thử..."
@@ -202,6 +202,15 @@
   },
   "runnerNativeMissing": {
     "message": "Không thấy native dark; hãy kiểm tra dark theme đã được bật trong chính website chưa."
+  },
+  "runnerAdaptiveApplied": {
+    "message": "Extension đã áp dụng Dark Mode cho website này."
+  },
+  "runnerAdaptiveSkipped": {
+    "message": "Đã nhận diện native dark và extension bỏ qua website chính xác."
+  },
+  "runnerAdaptiveInvalid": {
+    "message": "Extension không áp dụng dark mode cũng không báo bỏ qua vì native dark."
   },
   "runnerMixedProtected": {
     "message": "Nền sáng được làm tối; giữ nguyên $1 vùng có màu/nền tối."
@@ -244,6 +253,12 @@
   },
   "siteLightGroup": {
     "message": "Trang sáng / đối chứng"
+  },
+  "siteUserListGroup": {
+    "message": "Website từ test_web_list"
+  },
+  "siteAdaptiveSetup": {
+    "message": "Không cần thiết lập. Áp dụng dark mode hoặc bỏ qua đúng trang native dark đều được tính đạt."
   },
   "siteNoSetup": {
     "message": "Không cần thiết lập. Extension nên áp dụng dark mode cho trang này."
@@ -295,5 +310,28 @@
   },
   "siteDntuSetup": {
     "message": "Kiểm tra ảnh nền thẻ Khoa Đào Tạo, lớp phủ tối trên ảnh và nền gradient đỏ đậm của trường được giữ đúng màu."
-  }
+  },
+  "siteHoathinh3dName": { "message": "Hoathinh3d.ee" },
+  "siteMcpelifeName": { "message": "Mcpelife.com" },
+  "siteAternosName": { "message": "Aternos.org" },
+  "siteDtvEbookName": { "message": "Dtv-ebook.com.vn" },
+  "siteTruyenqqName": { "message": "Truyenqq.com.vn" },
+  "siteDntuStudentName": { "message": "Cổng sinh viên DNTU" },
+  "siteDntuExamName": { "message": "Cổng khảo thí DNTU" },
+  "siteDntuCanvasName": { "message": "DNTU Canvas" },
+  "siteAnimevietsubName": { "message": "Animevietsub.zone" },
+  "siteAnimevsubName": { "message": "Animevsub.to" },
+  "siteTrivietscName": { "message": "Trivietsc.com" },
+  "siteMorphePatchesName": { "message": "Morphe Patches" },
+  "siteHutechTalentName": { "message": "HUTECH IT Got Talent" },
+  "siteApkmirrorName": { "message": "APKMirror" },
+  "siteJustDanceName": { "message": "Just Dance Now Plus" },
+  "siteLiteapksName": { "message": "LiteAPKs" },
+  "siteApkmodyName": { "message": "APKMODy" },
+  "siteApkcubeName": { "message": "APKCube" },
+  "siteDntuItName": { "message": "Khoa Công nghệ thông tin DNTU" },
+  "siteEltnglName": { "message": "National Geographic Learning" },
+  "siteGoogleMapsName": { "message": "Google Maps" },
+  "siteSlidewpptName": { "message": "SlideWppt" },
+  "siteEnglishPracticeName": { "message": "English Practice Test" }
 }

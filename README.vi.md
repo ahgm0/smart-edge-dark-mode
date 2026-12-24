@@ -23,7 +23,7 @@
 - **Khởi động nhanh và hỗ trợ SPA:** Bật dark mode ngay khi có settings, sau đó quét vùng cần bảo vệ theo các lô ngắn lúc trình duyệt rảnh; theo dõi thay đổi theme/hình ảnh liên quan mà không quét lại toàn trang liên tục.
 - **Đồng bộ và dự phòng:** Lưu trong `chrome.storage.sync`, chuyển sang `chrome.storage.local` nếu sync không khả dụng.
 - **Kiểm tra cập nhật:** Kiểm tra GitHub Release stable khi cài/cập nhật extension, khi mở trình duyệt và mỗi ngày. Popup hiển thị trạng thái và liên kết tới bản phát hành; extension dạng unpacked vẫn cần người dùng tải và nạp lại thủ công.
-- **Kiểm thử website tự động:** Mở **Kiểm thử website** từ popup để kiểm tra trang sáng, trang có native dark mode và trang giao diện pha trộn. Cấu hình kiểm thử tạm thời theo từng tab, không được lưu lại.
+- **Kiểm thử website tự động:** Mở **Kiểm thử website** từ popup để chạy toàn bộ 26 trang trong `test_web_list` cùng các trang hồi quy sẵn có (tổng cộng 32 website duy nhất). Cấu hình kiểm thử tạm theo từng tab và không được lưu lại.
 
 ## 🚀 Cài đặt trên Microsoft Edge
 

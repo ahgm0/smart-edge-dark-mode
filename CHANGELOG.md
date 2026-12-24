@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.4.18] - 2026-12-24
+
+### Added
+
+- Integrate every website from the workspace `test_web_list` into the extension's live-site runner, retaining existing regression sites and avoiding duplicate GitHub, DNTU, and Toolesh entries.
+- Add localized names and adaptive native-dark/applied-mode checks for the expanded website catalog.
+- Apply temporary test settings to the final hostname after website redirects.
+
+## [1.4.17] - 2026-12-24
+
+### Fixed
+
+- Preserve background-image banners that use an inline dark gradient scrim, so light foreground content is not double-inverted.
+- Preserve translucent dark badges and icon wrappers when they contain light foreground content.
+
+### Added
+
+- Add regression coverage for layered image scrims and translucent dark overlays.
+
 ## [1.4.16] - 2026-12-24
 
 ### Fixed

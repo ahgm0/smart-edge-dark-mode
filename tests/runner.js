@@ -132,6 +132,23 @@ function evaluateExpectation(test, status) {
     };
   }
 
+  if (test.expected === "adaptive") {
+    const skippedNativeDark = status.nativeDark === true
+      && status.skipped === true
+      && status.applied === false;
+    const appliedToLightPage = status.nativeDark === false
+      && status.skipped === false
+      && status.applied === true;
+    return {
+      passed: skippedNativeDark || appliedToLightPage,
+      detail: skippedNativeDark
+        ? window.localize("runnerAdaptiveSkipped")
+        : appliedToLightPage
+          ? window.localize("runnerAdaptiveApplied")
+          : window.localize("runnerAdaptiveInvalid")
+    };
+  }
+
   if (test.expected === "background-media") {
     return {
       passed: status.nativeDark === false
@@ -184,8 +201,8 @@ async function runOneTest(test, baseSettings) {
   let tab;
   try {
     tab = await createBackgroundTab(test.url);
-    await waitForTab(tab.id);
-    const hostname = new URL(test.url).hostname;
+    const loadedTab = await waitForTab(tab.id);
+    const hostname = new URL(loadedTab.url || test.url).hostname;
     const response = await sendTabMessage(tab.id, {
       type: "SEDM_UPDATE_SETTINGS",
       settings: makeTemporarySettings(baseSettings, hostname)
