@@ -412,6 +412,18 @@ test("preserves native dark detection for a dark wrapper background", () => {
   assert.equal(harness.root.getAttribute("data-smart-edge-dark-mode"), null);
 });
 
+test("does not infer native dark mode from a dark visual surface without page content", () => {
+  const harness = createHarness();
+  const visualSurface = createElement("div", harness.body);
+  visualSurface.backgroundColor = "rgb(20, 20, 20)";
+  harness.body.append(visualSurface);
+  harness.setSampledElement(visualSurface);
+  harness.respondWithSettings();
+
+  assert.equal(harness.lastReportedStatus().nativeDark, false);
+  assert.equal(harness.root.getAttribute("data-smart-edge-dark-mode"), "on");
+});
+
 test("does not preserve gradient regions containing text or controls", () => {
   const harness = createHarness();
   const textRegion = createElement("div", harness.body);

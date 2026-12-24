@@ -19,6 +19,7 @@ function createHarness(fetchImplementation, activeTabs = []) {
   const messageListeners = [];
   const sentTabMessages = [];
   let activatedTabListener;
+  let removedTabListener;
   let storageChangedListener;
   const storedValues = {};
   const storageArea = {
@@ -70,6 +71,11 @@ function createHarness(fetchImplementation, activeTabs = []) {
         addListener(listener) {
           activatedTabListener = listener;
         }
+      },
+      onRemoved: {
+        addListener(listener) {
+          removedTabListener = listener;
+        }
       }
     }
   };
@@ -94,6 +100,9 @@ function createHarness(fetchImplementation, activeTabs = []) {
     sentTabMessages,
     activateTab(tabId) {
       activatedTabListener({ tabId });
+    },
+    removeTab(tabId) {
+      removedTabListener(tabId);
     },
     notifySettingsChanged(settings, areaName = "local") {
       storageChangedListener({

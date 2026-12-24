@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "default_locale": "en",
   "name": "__MSG_extensionName__",
-  "version": "1.4.16",
+  "version": "1.4.14",
   "homepage_url": "https://github.com/ahgm0/smart-edge-dark-mode",
   "description": "__MSG_extensionDescription__",
   "icons": {

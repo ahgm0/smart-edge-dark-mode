@@ -165,7 +165,13 @@
           if (details && details.alpha >= 0.65) {
             if (details.luminance >= 0.55) {
               lightSamples += 1;
-            } else if (details.luminance < 0.18) {
+            } else if (details.luminance < 0.18
+              && hasVisibleTextOrInteractiveContent(element)) {
+              // A dark canvas/tile/map surface is not sufficient evidence that
+              // the whole site is natively dark. Require page-like content in
+              // the sampled dark region to avoid skipping inversion on visual
+              // applications whose transparent document shell overlays dark
+              // imagery or a dark drawing surface.
               darkSamples += 1;
             }
             break;
@@ -211,6 +217,13 @@
     visualScanScheduled = false;
     visualScanHandle = null;
     visualScanHandleType = null;
+    // Re-evaluate semantic shells after the full DOM scan. Some themes load
+    // footer/header CSS late, so their computed background can be transparent
+    // during the first pass and become dark afterwards.
+    if (shouldApplyDarkMode) {
+      document.querySelectorAll("header, nav, footer, [role=\"banner\"]")
+        .forEach(processVisualProtectionElement);
+    }
     visualProtectionsInitialized = shouldApplyDarkMode;
     if (shouldApplyDarkMode) {
       getRootElement().setAttribute(ACTIVE_ATTRIBUTE, "on");
@@ -408,8 +421,15 @@
       const shouldPreserveDarkPanel = isDarkBackground
         && hasLightForeground
         && !isLargeInteractiveRegion(element);
+      // Site shells often contain a logo/image and inherit a misleading dark
+      // text color even though their computed background is genuinely dark.
+      // Preserve semantic dark shells so the page-wide invert does not turn a
+      // dark header/navigation/footer into a bright band.
+      const isDarkSemanticShell = isDarkBackground
+        && element.matches("header, nav, footer, [role=\"banner\"]");
       if (hasVisibleTextOrInteractiveContent(element)
-        && !shouldPreserveDarkPanel) {
+        && !shouldPreserveDarkPanel
+        && !isDarkSemanticShell) {
         return;
       }
       element.setAttribute(PRESERVE_ATTRIBUTE, "on");
