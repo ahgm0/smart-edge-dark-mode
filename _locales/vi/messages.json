@@ -289,5 +289,11 @@
   },
   "siteCdktdnSetup": {
     "message": "Kiểm tra ảnh nền giữ màu gốc trong khi nền trang được làm tối."
+  },
+  "siteDntuName": {
+    "message": "Đại học Công nghệ Đồng Nai (DNTU)"
+  },
+  "siteDntuSetup": {
+    "message": "Kiểm tra ảnh nền thẻ Khoa Đào Tạo, lớp phủ tối trên ảnh và nền gradient đỏ đậm của trường được giữ đúng màu."
   }
 }

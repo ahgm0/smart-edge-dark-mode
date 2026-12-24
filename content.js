@@ -19,6 +19,19 @@
     '[role="navigation"]',
     "[tabindex]"
   ].join(", ");
+  const APP_SHELL_CONTROL_SELECTOR = [
+    "button",
+    "input",
+    "select",
+    "textarea",
+    '[role="button"]',
+    '[role="menu"]',
+    '[role="menuitem"]',
+    '[role="tab"]',
+    '[role="toolbar"]',
+    '[role="navigation"]',
+    "[tabindex]"
+  ].join(", ");
   const THEME_ATTRIBUTES = [
     "class",
     "style",
@@ -190,6 +203,7 @@
   }
 
   const getColorDetails = SmartEdgeDarkMode.getColorDetails;
+  const getGradientSummary = SmartEdgeDarkMode.getGradientSummary;
   const isDarkColor = SmartEdgeDarkMode.isDarkColor;
 
   function clearVisualProtections(scope = document.documentElement) {
@@ -339,16 +353,109 @@
       || Boolean(element.querySelector(INTERACTIVE_CONTENT_SELECTOR));
   }
 
+  function isDarkOverlayStyle(style) {
+    if (!style || !style.content || style.content === "none" || style.content === "normal") {
+      return false;
+    }
+    if (style.backgroundImage && style.backgroundImage !== "none") {
+      const gradient = getGradientSummary(style.backgroundImage);
+      if (gradient && gradient.isDarkOverlay) {
+        return true;
+      }
+    }
+    const background = getColorDetails(style.backgroundColor);
+    return Boolean(background && background.alpha >= 0.25 && background.luminance < 0.18);
+  }
+
+  function hasDarkPseudoOverlay(element) {
+    for (const pseudo of ["::before", "::after"]) {
+      try {
+        if (isDarkOverlayStyle(getComputedStyle(element, pseudo))) {
+          return true;
+        }
+      } catch {
+        // Ignore elements that do not expose pseudo-element styles.
+      }
+    }
+    return false;
+  }
+
+  function hasCoveringImage(element) {
+    const img = element.querySelector("img");
+    if (!img) {
+      return false;
+    }
+    const elementRect = element.getBoundingClientRect();
+    const imgRect = img.getBoundingClientRect();
+    return elementRect.width > 0
+      && elementRect.height > 0
+      && imgRect.width >= elementRect.width * 0.6
+      && imgRect.height >= elementRect.height * 0.6;
+  }
+
+  function hasLightForegroundText(element, foreground = null) {
+    if (foreground && foreground.alpha >= 0.65 && foreground.luminance >= 0.72) {
+      return true;
+    }
+    return hasVisibleText(element, false, textElement => {
+      if (textElement.getAttribute(TEXT_CONTRAST_ATTRIBUTE) === "on") {
+        return true;
+      }
+      const textColor = getColorDetails(getComputedStyle(textElement).color);
+      return Boolean(textColor && textColor.alpha >= 0.65 && textColor.luminance >= 0.72);
+    });
+  }
+
   function hasLightAncestorBackground(element) {
     let ancestor = element.parentElement;
     while (ancestor) {
-      const background = getColorDetails(getComputedStyle(ancestor).backgroundColor);
+      const ancestorStyle = getComputedStyle(ancestor);
+      if (ancestorStyle.backgroundImage && ancestorStyle.backgroundImage !== "none") {
+        if (/\burl\(/i.test(ancestorStyle.backgroundImage)) {
+          return false;
+        }
+        const gradient = getGradientSummary(ancestorStyle.backgroundImage);
+        if (gradient) {
+          if (gradient.isDark || gradient.isSaturated || gradient.isDarkOverlay) {
+            return false;
+          }
+          if (gradient.isLight) {
+            return true;
+          }
+        }
+      }
+      const background = getColorDetails(ancestorStyle.backgroundColor);
       if (background && background.alpha >= 0.65) {
         return background.luminance >= 0.55;
       }
       ancestor = ancestor.parentElement;
     }
     return false;
+  }
+
+  function evaluateColoredSurface(element, foreground, isDarkBackground) {
+    const hasLightForeground = hasLightForegroundText(element, foreground);
+    const shouldPreserveDarkPanel = isDarkBackground
+      && hasLightForeground
+      && !isLargeInteractiveRegion(element);
+    // Site shells often contain a logo/image and inherit a misleading dark
+    // text color even though their computed background is genuinely dark.
+    // Preserve semantic dark shells so the page-wide invert does not turn a
+    // dark header/navigation/footer into a bright band.
+    const isDarkSemanticShell = isDarkBackground
+      && element.matches("header, nav, footer, [role=\"banner\"]");
+    if (isDarkSemanticShell) {
+      element.setAttribute(PRESERVE_ATTRIBUTE, "on");
+      clearDescendantProtections(element);
+      return true;
+    }
+    if (hasVisibleTextOrInteractiveContent(element)
+      && !shouldPreserveDarkPanel) {
+      return false;
+    }
+    element.setAttribute(PRESERVE_ATTRIBUTE, "on");
+    clearDescendantProtections(element);
+    return true;
   }
 
   function isLargeInteractiveRegion(element) {
@@ -361,7 +468,7 @@
     const rect = element.getBoundingClientRect();
     return rect.width >= viewportWidth * 0.6
       && rect.height >= viewportHeight * 0.6
-      && element.querySelectorAll(INTERACTIVE_CONTENT_SELECTOR).length
+      && element.querySelectorAll(APP_SHELL_CONTROL_SELECTOR).length
         >= LARGE_INTERACTIVE_REGION_MIN_CONTROLS;
   }
 
@@ -387,14 +494,43 @@
       return;
     }
 
+    const foreground = getColorDetails(style.color);
     if (style.backgroundImage && style.backgroundImage !== "none") {
       const target = getBackgroundProtectionTarget(element, style);
       const containsImage = /\burl\(/i.test(style.backgroundImage);
+      if (!containsImage) {
+        const gradient = getGradientSummary(style.backgroundImage);
+        if (gradient && (gradient.isDark || gradient.isSaturated)) {
+          evaluateColoredSurface(element, foreground, gradient.isDark);
+          return;
+        }
+        if (hasVisibleTextOrInteractiveContent(target)) {
+          return;
+        }
+        target.setAttribute(BACKGROUND_ATTRIBUTE, "on");
+        clearDescendantProtections(target);
+        return;
+      }
+
       const hasMixedContent = hasVisibleTextOrInteractiveContent(target);
       const targetRect = target.getBoundingClientRect();
       const isCompactImage = targetRect.width <= MIXED_BACKGROUND_IMAGE_MAX_SIZE
         && targetRect.height <= MIXED_BACKGROUND_IMAGE_MAX_SIZE;
-      if (hasMixedContent && (!containsImage || !isCompactImage)) {
+      const hasDarkScrim = hasMixedContent
+        && !isLargeInteractiveRegion(target)
+        && (hasDarkPseudoOverlay(element)
+          || (target !== element && hasDarkPseudoOverlay(target)));
+      const isMediaCardWithLightText = hasMixedContent
+        && !isLargeInteractiveRegion(target)
+        && window.innerWidth > 0
+        && window.innerHeight > 0
+        && targetRect.width < window.innerWidth * 0.85
+        && targetRect.height < window.innerHeight * 0.85
+        && hasLightForegroundText(target);
+      if (hasMixedContent
+        && !isCompactImage
+        && !hasDarkScrim
+        && !isMediaCardWithLightText) {
         return;
       }
       target.setAttribute(BACKGROUND_ATTRIBUTE, "on");
@@ -406,36 +542,14 @@
     }
 
     const background = getColorDetails(style.backgroundColor);
-    const foreground = getColorDetails(style.color);
     if (background
       && background.alpha >= 0.65
       && (background.saturation >= 0.42 || background.luminance < 0.18)) {
-      const isDarkBackground = background.luminance < 0.18;
-      const hasLightForeground = (foreground
-        && foreground.alpha >= 0.65
-        && foreground.luminance >= 0.72)
-        || hasVisibleText(element, false, textElement => {
-          const textColor = getColorDetails(getComputedStyle(textElement).color);
-          return textColor && textColor.alpha >= 0.65 && textColor.luminance >= 0.72;
-        });
-      const shouldPreserveDarkPanel = isDarkBackground
-        && hasLightForeground
-        && !isLargeInteractiveRegion(element);
-      // Site shells often contain a logo/image and inherit a misleading dark
-      // text color even though their computed background is genuinely dark.
-      // Preserve semantic dark shells so the page-wide invert does not turn a
-      // dark header/navigation/footer into a bright band.
-      const isDarkSemanticShell = isDarkBackground
-        && element.matches("header, nav, footer, [role=\"banner\"]");
-      if (isDarkSemanticShell) {
-        element.setAttribute(PRESERVE_ATTRIBUTE, "on");
-        clearDescendantProtections(element);
-        return;
-      }
-      if (hasVisibleTextOrInteractiveContent(element)
-        && !shouldPreserveDarkPanel) {
-        return;
-      }
+      evaluateColoredSurface(element, foreground, background.luminance < 0.18);
+      return;
+    }
+
+    if (hasCoveringImage(element) && hasDarkPseudoOverlay(element)) {
       element.setAttribute(PRESERVE_ATTRIBUTE, "on");
       clearDescendantProtections(element);
       return;

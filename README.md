@@ -68,7 +68,7 @@ Native-dark results depend on the site's current theme, cookies, and sign-in sta
 | Light-page controls | [Example Domain](https://example.com/), [W3C](https://www.w3.org/) |
 | Native dark mode (enable it on the site first) | [GitHub](https://github.com/), [YouTube](https://www.youtube.com/), [Reddit](https://www.reddit.com/) |
 | Mixed light/dark surfaces | [Toolesh](https://toolesh.com/scribd-document-downloader/), [BrowserStack](https://www.browserstack.com/guide/how-to-test-apps-in-dark-mode) |
-| Background-image regression | [CDKTDN](https://ahgm0.github.io/cdktdn-n3/) |
+| Background-image and gradient regressions | [CDKTDN](https://ahgm0.github.io/cdktdn-n3/), [DNTU](https://dntu.edu.vn/) |
 
 ### Manual checks
 
@@ -76,7 +76,7 @@ Native-dark results depend on the site's current theme, cookies, and sign-in sta
 - Enable a site's own dark theme and verify the popup reports that the extension is skipping it.
 - If a site is incorrectly detected as native dark, use **Force Dark** for that hostname.
 - Change a site's theme while it is open to verify the extension reacts to SPA theme changes.
-- Run the CDKTDN regression entry to verify stylesheet-defined background images are detected.
+- Run the CDKTDN and DNTU regression entries to verify background images, dark image overlays, and branded gradients are handled correctly.
 
 ## 🔒 Privacy and permissions
 
@@ -128,7 +128,7 @@ Run the unit tests with `node --test tests/*.test.js`.
 
 - Host overrides match the exact hostname: `www.example.com` and `example.com` are separate entries.
 - Some sites need a login or a saved site preference to show their native dark theme.
-- CSS inversion is a lightweight general solution; pseudo-element backgrounds, unusual gradients, embedded content, and site-specific layouts may need extra handling. Compact dark panels with light foreground content are preserved, while viewport-sized interactive shells and large mixed-content background-image regions are darkened; compact URL-backed images can remain unchanged. Light text over a light ancestor background keeps its original color for contrast.
+- CSS inversion is a lightweight general solution; unusual gradients, embedded content, and site-specific layouts may need extra handling. Dark/saturated gradients and detected dark pseudo-element overlays on images are preserved, along with compact dark panels with light foreground content. Viewport-sized interactive shells and large mixed-content background-image regions are darkened; compact URL-backed images can remain unchanged. Light text over a light ancestor background keeps its original color for contrast.
 
 ## 🧭 GitHub repository metadata
 

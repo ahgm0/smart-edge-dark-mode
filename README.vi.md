@@ -58,7 +58,7 @@ Tiện ích sẽ kiểm tra các bản phát hành ổn định từ kho GitHub 
 | Trang sáng đối chứng | [Example Domain](https://example.com/), [W3C](https://www.w3.org/) |
 | Có native dark mode (cần bật theme trên website trước) | [GitHub](https://github.com/), [YouTube](https://www.youtube.com/), [Reddit](https://www.reddit.com/) |
 | Giao diện pha trộn sáng/tối | [Toolesh](https://toolesh.com/scribd-document-downloader/), [BrowserStack](https://www.browserstack.com/guide/how-to-test-apps-in-dark-mode) |
-| Kiểm thử ảnh nền | [CDKTDN](https://ahgm0.github.io/cdktdn-n3/) |
+| Kiểm thử ảnh nền và gradient | [CDKTDN](https://ahgm0.github.io/cdktdn-n3/), [DNTU](https://dntu.edu.vn/) |
 
 ### Kiểm tra thủ công
 
@@ -66,7 +66,7 @@ Tiện ích sẽ kiểm tra các bản phát hành ổn định từ kho GitHub 
 - Bật dark theme gốc của một website và xác nhận popup báo extension đang bỏ qua.
 - Nếu một trang bị nhận diện nhầm là native dark, bật **Force Dark** cho hostname đó.
 - Chuyển theme ngay khi trang đang mở để kiểm tra khả năng xử lý SPA.
-- Chạy mục kiểm thử CDKTDN để kiểm tra phát hiện ảnh nền được khai báo trong stylesheet.
+- Chạy mục kiểm thử CDKTDN và DNTU để kiểm tra ảnh nền, lớp phủ tối trên ảnh và gradient màu thương hiệu.
 
 ## 🔒 Quyền riêng tư và permissions
 
@@ -118,7 +118,7 @@ Chạy các unit test bằng lệnh `node --test tests/*.test.js`.
 
 - Ghi đè khớp chính xác hostname: `www.example.com` và `example.com` là hai mục riêng.
 - Một số website yêu cầu đăng nhập hoặc lưu thiết lập theme thì mới hiển thị native dark mode.
-- CSS inversion là giải pháp tổng quát, gọn nhẹ; ảnh nền pseudo-element, gradient, nội dung nhúng và layout đặc thù có thể cần xử lý thêm. Panel tối gọn có chữ sáng được giữ nguyên, còn shell tương tác cỡ lớn và vùng ảnh nền lớn có chữ sẽ được làm tối; ảnh nền URL kích thước nhỏ có thể giữ nguyên. Chữ sáng trên nền sáng ở phần tử cha giữ màu gốc để đảm bảo tương phản.
+- CSS inversion là giải pháp tổng quát, gọn nhẹ; gradient bất thường, nội dung nhúng và layout đặc thù có thể cần xử lý thêm. Gradient tối/bão hòa và lớp phủ pseudo-element tối được phát hiện trên ảnh sẽ được giữ nguyên, cùng với panel tối gọn có chữ sáng. Shell tương tác cỡ lớn và vùng ảnh nền lớn có chữ sẽ được làm tối; ảnh nền URL kích thước nhỏ có thể giữ nguyên. Chữ sáng trên nền sáng ở phần tử cha giữ màu gốc để đảm bảo tương phản.
 
 ## 🧭 Thông tin repository GitHub
 

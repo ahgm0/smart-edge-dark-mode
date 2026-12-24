@@ -70,6 +70,15 @@ function createElement(name, parentElement = null) {
       attributes.delete(attribute);
     },
     matches(selector) {
+      if (selector === "img" && this.tagName === "IMG") {
+        return true;
+      }
+      if (selector.includes("footer") && this.tagName === "FOOTER") {
+        return true;
+      }
+      if (this.isInteractive && this.tagName === "A") {
+        return selector.includes("a[href]");
+      }
       return this.isInteractive
         && (selector.includes("button") || selector.includes("[role=") || selector.includes("[tabindex]"));
     },
@@ -259,7 +268,15 @@ function createHarness(cachedSettings = null) {
     clearInterval() {},
     clearTimeout() {},
     document,
-    getComputedStyle(element) {
+    getComputedStyle(element, pseudo) {
+      if (pseudo === "::before" || pseudo === "::after") {
+        const pseudoStyle = pseudo === "::before" ? element.beforeStyle : element.afterStyle;
+        return pseudoStyle || {
+          content: "none",
+          backgroundColor: "rgba(0, 0, 0, 0)",
+          backgroundImage: "none"
+        };
+      }
       computedStyleCalls += 1;
       return {
         colorScheme: element.colorScheme || "light",
@@ -732,4 +749,150 @@ test("limits timeout scan work and rescans only when restored from back-forward 
 
   harness.windowListeners.get("pageshow")({ persisted: true });
   assert.equal(harness.idleCallbacks.length, 1);
+});
+
+test("preserves background-image cards with dark pseudo overlays and white text", () => {
+  const harness = createHarness();
+  const card = createElement("div", harness.body);
+  card.backgroundImage = 'url("faculty-card.jpg")';
+  card.setBounds({ width: 438, height: 460 });
+  card.beforeStyle = {
+    content: '""',
+    backgroundColor: "rgba(0, 0, 0, 0)",
+    backgroundImage: "linear-gradient(rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0) 100%)"
+  };
+  const title = createElement("h5", card);
+  title.textColor = "rgb(255, 255, 255)";
+  title.textContent = "Khoa Công nghệ thông tin";
+  const link = createElement("a", card);
+  link.isInteractive = true;
+  card.append(title);
+  card.append(link);
+  harness.body.append(card);
+  harness.respondWithSettings();
+
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+
+  assert.equal(card.getAttribute("data-sedm-background"), "on");
+  assert.equal(title.getAttribute("data-sedm-text-contrast"), null);
+});
+
+test("preserves large background-image banners with dark pseudo overlays", () => {
+  const harness = createHarness();
+  const banner = createElement("section", harness.body);
+  banner.backgroundImage = 'url("hero-banner.jpg")';
+  banner.setBounds({ width: 1200, height: 510 });
+  banner.beforeStyle = {
+    content: '""',
+    backgroundColor: "rgba(0, 0, 0, 0.6)",
+    backgroundImage: "none"
+  };
+  const heading = createElement("h2", banner);
+  heading.textColor = "rgb(255, 255, 255)";
+  heading.textContent = "Digital mindset";
+  banner.append(heading);
+  harness.body.append(banner);
+  harness.respondWithSettings();
+
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+
+  assert.equal(banner.getAttribute("data-sedm-background"), "on");
+  assert.equal(heading.getAttribute("data-sedm-text-contrast"), null);
+});
+
+test("preserves image containers with dark gradient pseudo overlays", () => {
+  const harness = createHarness();
+  const thumb = createElement("a", harness.body);
+  thumb.setBounds({ width: 827, height: 460 });
+  thumb.beforeStyle = {
+    content: '""',
+    backgroundColor: "rgba(0, 0, 0, 0)",
+    backgroundImage: "linear-gradient(rgba(12, 12, 15, 0) 0%, rgba(12, 12, 15, 0.8) 75.83%)"
+  };
+  const img = createElement("img", thumb);
+  img.setBounds({ width: 827, height: 460 });
+  thumb.append(img);
+  harness.body.append(thumb);
+  harness.respondWithSettings();
+
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+
+  assert.equal(thumb.getAttribute("data-sedm-preserve"), "on");
+});
+
+test("preserves dark saturated brand gradients and stops light-ancestor text contrast walk", () => {
+  const harness = createHarness();
+  harness.body.backgroundColor = "rgb(255, 255, 255)";
+
+  const footer = createElement("footer", harness.body);
+  footer.backgroundImage = "linear-gradient(rgb(171, 31, 36), rgb(145, 28, 36))";
+  footer.setBounds({ width: 935, height: 1400 });
+  const footerLink = createElement("a", footer);
+  footerLink.isInteractive = true;
+  footerLink.textColor = "rgb(255, 255, 255)";
+  footerLink.textContent = "Phòng Đào tạo";
+  footer.append(footerLink);
+
+  const card = createElement("div", harness.body);
+  card.backgroundImage = "linear-gradient(to right bottom, rgb(171, 31, 36), rgb(145, 28, 36))";
+  card.setBounds({ width: 438, height: 273 });
+  const heading = createElement("h3", card);
+  heading.textColor = "rgb(255, 255, 255)";
+  heading.textContent = "XANH - CÔNG NGHỆ - HIỆN ĐẠI";
+  card.append(heading);
+
+  const editorialSection = createElement("section", harness.body);
+  editorialSection.backgroundImage = "linear-gradient(rgb(141, 18, 22), rgb(171, 31, 36))";
+  editorialSection.setBounds({ width: 935, height: 1900 });
+  for (let index = 0; index < 15; index += 1) {
+    const link = createElement("a", editorialSection);
+    link.isInteractive = true;
+    link.textColor = "rgb(255, 255, 255)";
+    link.textContent = `Program ${index}`;
+    editorialSection.append(link);
+  }
+  const unpreservedLabel = createElement("p", editorialSection);
+  unpreservedLabel.textColor = "rgb(255, 255, 255)";
+  unpreservedLabel.textContent = "Inside brand gradient";
+  editorialSection.append(unpreservedLabel);
+
+  const appShellSection = createElement("div", harness.body);
+  appShellSection.backgroundImage = "linear-gradient(rgb(171, 31, 36), rgb(145, 28, 36))";
+  appShellSection.setBounds({ width: 935, height: 900 });
+  for (let index = 0; index < 8; index += 1) {
+    const control = createElement("button", appShellSection);
+    control.isInteractive = true;
+    control.textColor = "rgb(255, 255, 255)";
+    control.textContent = `Tool ${index}`;
+    appShellSection.append(control);
+  }
+  const shellLabel = createElement("p", appShellSection);
+  shellLabel.textColor = "rgb(255, 255, 255)";
+  shellLabel.textContent = "Inside app shell gradient";
+  appShellSection.append(shellLabel);
+
+  harness.body.append(footer);
+  harness.body.append(card);
+  harness.body.append(editorialSection);
+  harness.body.append(appShellSection);
+  harness.respondWithSettings();
+
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+
+  assert.equal(footer.getAttribute("data-sedm-preserve"), "on");
+  assert.equal(footerLink.getAttribute("data-sedm-text-contrast"), null);
+  assert.equal(card.getAttribute("data-sedm-preserve"), "on");
+  assert.equal(heading.getAttribute("data-sedm-text-contrast"), null);
+  assert.equal(editorialSection.getAttribute("data-sedm-preserve"), "on");
+  assert.equal(unpreservedLabel.getAttribute("data-sedm-text-contrast"), null);
+  assert.equal(appShellSection.getAttribute("data-sedm-preserve"), null);
+  assert.equal(shellLabel.getAttribute("data-sedm-text-contrast"), null);
 });

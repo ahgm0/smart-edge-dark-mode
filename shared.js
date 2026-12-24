@@ -87,6 +87,83 @@
     };
   }
 
+  function parseColorToken(token) {
+    if (!token) {
+      return null;
+    }
+    const trimmed = token.trim();
+    if (/^rgba?\(/i.test(trimmed)) {
+      const match = trimmed.match(
+        /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i
+      );
+      if (!match) {
+        return null;
+      }
+      const alphaText = match[4];
+      const alpha = alphaText
+        ? (alphaText.endsWith("%") ? Number(alphaText.slice(0, -1)) / 100 : Number(alphaText))
+        : 1;
+      if (!Number.isFinite(alpha) || alpha <= 0) {
+        return { alpha: 0, rgb: [0, 0, 0], saturation: 0, brightness: 0, luminance: 0 };
+      }
+      return getColorDetails(trimmed);
+    }
+
+    const hexMatch = trimmed.match(/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i);
+    if (hexMatch) {
+      let hex = hexMatch[1];
+      if (hex.length === 3 || hex.length === 4) {
+        hex = hex.split("").map(char => char + char).join("");
+      }
+      const r = Number.parseInt(hex.slice(0, 2), 16);
+      const g = Number.parseInt(hex.slice(2, 4), 16);
+      const b = Number.parseInt(hex.slice(4, 6), 16);
+      const a = hex.length === 8 ? Number.parseInt(hex.slice(6, 8), 16) / 255 : 1;
+      if (a <= 0) {
+        return { alpha: 0, rgb: [r, g, b], saturation: 0, brightness: 0, luminance: 0 };
+      }
+      return getColorDetails(`rgba(${r}, ${g}, ${b}, ${a})`);
+    }
+
+    return null;
+  }
+
+  function getGradientColorStops(backgroundImage) {
+    if (!backgroundImage || !/(?:repeating-)?(?:linear|radial|conic)-gradient\(/i.test(backgroundImage)) {
+      return [];
+    }
+    const tokens = backgroundImage.match(
+      /rgba?\([^)]+\)|#[0-9a-f]{3,8}\b/gi
+    ) || [];
+    return tokens.map(parseColorToken).filter(Boolean);
+  }
+
+  function getGradientSummary(backgroundImage) {
+    const stops = getGradientColorStops(backgroundImage);
+    if (stops.length === 0) {
+      return null;
+    }
+    const visibleStops = stops.filter(stop => stop.alpha > 0);
+    if (visibleStops.length === 0) {
+      return null;
+    }
+    const allSubstantial = stops.every(stop => stop.alpha >= 0.65);
+    const isDark = allSubstantial && stops.every(stop => stop.luminance < 0.18);
+    const isSaturated = allSubstantial && stops.every(stop => stop.saturation >= 0.42);
+    const isLight = allSubstantial && stops.every(stop => stop.luminance >= 0.55);
+    const isDarkOverlay = visibleStops.some(stop => stop.alpha >= 0.4 && stop.luminance < 0.18)
+      && visibleStops.every(stop => stop.luminance < 0.25);
+
+    return {
+      stops,
+      visibleStops,
+      isDark,
+      isSaturated,
+      isLight,
+      isDarkOverlay
+    };
+  }
+
   function isDarkColor(color) {
     const details = getColorDetails(color);
     return Boolean(details && details.luminance < 0.18);
@@ -153,6 +230,8 @@
     isValidTime,
     normalizeSettings,
     getColorDetails,
+    getGradientColorStops,
+    getGradientSummary,
     isDarkColor,
     getReleaseApiUrl,
     isTrustedReleaseUrl

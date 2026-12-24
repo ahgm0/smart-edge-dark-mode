@@ -289,5 +289,11 @@
   },
   "siteCdktdnSetup": {
     "message": "Check that image backgrounds retain their original colors while the page is darkened."
+  },
+  "siteDntuName": {
+    "message": "DNTU University"
+  },
+  "siteDntuSetup": {
+    "message": "Check that faculty card background photos, dark image overlays, and deep-red brand gradients are preserved."
   }
 }

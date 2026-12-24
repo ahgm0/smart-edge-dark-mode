@@ -45,6 +45,32 @@ test("parses color details once and detects dark colors by luminance", () => {
   assert.equal(shared.getColorDetails("not-a-color"), null);
 });
 
+test("classifies dark, saturated, light, and overlay gradients", () => {
+  const brandRed = shared.getGradientSummary("linear-gradient(rgb(171, 31, 36), rgb(145, 28, 36))");
+  assert.equal(brandRed.isDark, true);
+  assert.equal(brandRed.isSaturated, true);
+  assert.equal(brandRed.isLight, false);
+
+  const lightGrad = shared.getGradientSummary("linear-gradient(#fff, #eee)");
+  assert.equal(lightGrad.isDark, false);
+  assert.equal(lightGrad.isSaturated, false);
+  assert.equal(lightGrad.isLight, true);
+  assert.equal(lightGrad.isDarkOverlay, false);
+
+  const darkScrim = shared.getGradientSummary(
+    "linear-gradient(rgba(12, 12, 15, 0) 0%, rgba(12, 12, 15, 0.8) 75.83%)"
+  );
+  assert.equal(darkScrim.isDark, false);
+  assert.equal(darkScrim.isDarkOverlay, true);
+
+  const whiteScrim = shared.getGradientSummary(
+    "linear-gradient(rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.8) 100%)"
+  );
+  assert.equal(whiteScrim.isDarkOverlay, false);
+
+  assert.equal(shared.getGradientSummary('url("photo.jpg")'), null);
+});
+
 test("trusts only release-tag URLs for the configured GitHub repository", () => {
   assert.equal(
     shared.getReleaseApiUrl(homepageUrl),

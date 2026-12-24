@@ -1,16 +1,18 @@
 # Changelog
 
-## [1.4.16] - 2026-12-23
+## [1.4.16] - 2026-12-24
 
 ### Fixed
 
 - Preserve dark semantic page shells such as headers, navigation, footers, and banners during mixed-theme processing, so their light foreground content is not left on a brightened background.
 - Keep native-dark detection working for sampled dark wrappers that contain visible page content, without relying on a `dark` class marker.
+- Preserve dark and saturated gradient surfaces, recognize dark pseudo-element scrims over images, and retain light text on protected image cards.
 
 ### Added
 
 - Add auto popup changelog display when a new extension version is installed or updated.
 - Add a regression case for native-dark detection on a sampled dark wrapper containing a heading.
+- Add DNTU to the live-site checks and cover gradient classification, image overlays, and brand-colored surfaces with regression tests.
 
 ## [1.4.15] - 2026-12-23
 

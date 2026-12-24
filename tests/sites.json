@@ -55,6 +55,13 @@
       "expected": "background-media",
       "groupKey": "siteMixedGroup",
       "setupKey": "siteCdktdnSetup"
+    },
+    {
+      "nameKey": "siteDntuName",
+      "url": "https://dntu.edu.vn/",
+      "expected": "background-media",
+      "groupKey": "siteMixedGroup",
+      "setupKey": "siteDntuSetup"
     }
   ]
 }
