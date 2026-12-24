@@ -2,9 +2,15 @@
 
 ## [1.4.16] - 2026-12-23
 
+### Fixed
+
+- Preserve dark semantic page shells such as headers, navigation, footers, and banners during mixed-theme processing, so their light foreground content is not left on a brightened background.
+- Keep native-dark detection working for sampled dark wrappers that contain visible page content, without relying on a `dark` class marker.
+
 ### Added
 
 - Add auto popup changelog display when a new extension version is installed or updated.
+- Add a regression case for native-dark detection on a sampled dark wrapper containing a heading.
 
 ## [1.4.15] - 2026-12-23
 
