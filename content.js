@@ -427,9 +427,13 @@
       // dark header/navigation/footer into a bright band.
       const isDarkSemanticShell = isDarkBackground
         && element.matches("header, nav, footer, [role=\"banner\"]");
+      if (isDarkSemanticShell) {
+        element.setAttribute(PRESERVE_ATTRIBUTE, "on");
+        clearDescendantProtections(element);
+        return;
+      }
       if (hasVisibleTextOrInteractiveContent(element)
-        && !shouldPreserveDarkPanel
-        && !isDarkSemanticShell) {
+        && !shouldPreserveDarkPanel) {
         return;
       }
       element.setAttribute(PRESERVE_ATTRIBUTE, "on");

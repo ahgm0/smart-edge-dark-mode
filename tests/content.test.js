@@ -403,9 +403,11 @@ test("preserves native dark detection for a dark wrapper background", () => {
   const harness = createHarness();
   const wrapper = createElement("main", harness.body);
   wrapper.backgroundColor = "rgb(30, 30, 30)";
+  const heading = createElement("h1", wrapper);
+  heading.textContent = "Dark page content";
+  wrapper.append(heading);
   harness.body.append(wrapper);
   harness.setSampledElement(wrapper);
-  harness.root.className = "dark";
   harness.respondWithSettings();
 
   assert.equal(harness.lastReportedStatus().nativeDark, true);
