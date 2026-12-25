@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="moon" x1="34" y1="97" x2="95" y2="43" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A98BFF"/>
+      <stop offset="1" stop-color="#D8F7FF"/>
+    </linearGradient>
+    <filter id="glow" x="30" y="34" width="86" height="86" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+  </defs>
+
+  <rect width="128" height="128" rx="28" fill="#10121F"/>
+  <rect x="14" y="20" width="100" height="88" rx="16" fill="#1C2032" stroke="#424966" stroke-width="3"/>
+  <path d="M15.5 36V35.5C15.5 27.768 21.768 21.5 29.5 21.5h69c7.732 0 14 6.268 14 14V40H15.5v-4Z" fill="#282D43"/>
+  <circle cx="27" cy="30.5" r="2.5" fill="#A98BFF"/>
+  <circle cx="36" cy="30.5" r="2.5" fill="#68708C"/>
+  <circle cx="45" cy="30.5" r="2.5" fill="#68708C"/>
+
+  <rect x="28" y="53" width="34" height="5" rx="2.5" fill="#8790AD" opacity=".8"/>
+  <rect x="28" y="65" width="27" height="5" rx="2.5" fill="#69728E" opacity=".75"/>
+  <rect x="28" y="77" width="20" height="5" rx="2.5" fill="#69728E" opacity=".65"/>
+
+  <circle cx="73" cy="72" r="27" fill="#A98BFF" opacity=".42" filter="url(#glow)"/>
+  <circle cx="73" cy="72" r="25" fill="url(#moon)"/>
+  <circle cx="84" cy="62" r="22" fill="#1C2032"/>
+  <path d="M101 43.5 103 49l5.5 2-5.5 2-2 5.5-2-5.5-5.5-2 5.5-2 2-5.5Z" fill="#FFF0A8"/>
+</svg>

@@ -1,4 +1,6 @@
-# Smart Edge Dark Mode website
+# Smart Edge Dark Mode [website](https://ahgm0.github.io/smart-edge-dark-mode/)
+
+[Main website]
 
 This branch contains only the static introduction website for the Smart Edge Dark Mode extension. It is an orphan branch: its history has no common ancestor with `main`, and it is intentionally not meant to be merged into `main` or vice versa.
 

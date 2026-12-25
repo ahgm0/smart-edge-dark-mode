@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.4.3] - 2026-12-25
+
+- Make icon display correctly.
+- Make sticky header background more transparent.
+- Make background gradient same main extension color.
+- Center text of author.
+- Auto update version website version on footer when release check success.
+- Check the way to download `.zip` file from GitHub Releases.
+- Change website version to 1.4.3.
+
 ## [1.4.2] - 2026-12-16
 
 ### Changed

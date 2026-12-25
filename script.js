@@ -40,7 +40,7 @@ const translations = {
     privacyPointThree: "Open source code", closingLabel: "A SMALL CHANGE TO YOUR EVERYDAY",
     closingTitle: 'Give your eyes a <span class="serif-accent">softer place</span> to land.',
     closingCta: "Get Smart Edge Dark Mode", closingEdgeCta: "Get on Edge Add-ons", closingFoot: "Free to use · Built for Microsoft Edge · No account needed",
-    footerText: "A calmer web, one page at a time.", footerGitHub: "GitHub", footerVersion: "Website version 1.4.0",
+    footerText: "A calmer web, one page at a time.", footerGitHub: "GitHub", footerVersion: "Website version {version}",
     releaseChecking: "Checking the latest stable release…", releaseAvailable: "Latest stable release: {version}",
     releaseCheckFailed: "Couldn't check the latest release. Try again later or ",
     releaseFallbackLink: "open GitHub Releases",
@@ -87,7 +87,7 @@ const translations = {
     privacyPointThree: "Mã nguồn mở", closingLabel: "MỘT THAY ĐỔI NHỎ MỖI NGÀY",
     closingTitle: 'Cho đôi mắt một <span class="serif-accent">không gian dịu hơn.</span>',
     closingCta: "Tải Smart Edge Dark Mode", closingEdgeCta: "Tải từ Edge Add-ons", closingFoot: "Miễn phí · Dành cho Microsoft Edge · Không cần tài khoản",
-    footerText: "Lướt web dịu mắt hơn, từng trang một.", footerGitHub: "GitHub", footerVersion: "Phiên bản website 1.4.1",
+    footerText: "Lướt web dịu mắt hơn, từng trang một.", footerGitHub: "GitHub", footerVersion: "Phiên bản website {version}",
     releaseChecking: "Đang kiểm tra bản stable mới nhất…", releaseAvailable: "Bản stable mới nhất: {version}",
     releaseCheckFailed: "Không thể kiểm tra bản mới nhất. Hãy thử lại sau hoặc ",
     releaseFallbackLink: "mở GitHub Releases",
@@ -105,12 +105,14 @@ const releaseVersions = document.querySelectorAll(".release-version");
 const edgeVersions = document.querySelectorAll(".edge-version");
 const releaseStatusMessage = document.querySelector(".release-status-message");
 const releaseFallbackLink = document.querySelector(".release-fallback");
+const footerVersionElement = document.querySelector('[data-i18n="footerVersion"]');
 const latestReleaseUrl = "https://api.github.com/repos/ahgm0/smart-edge-dark-mode/releases/latest";
 const edgeAddonId = "ebfghemllfdefgajfabhmlfkppopghne";
 const edgeStoreUrl = `https://microsoftedge.microsoft.com/addons/detail/smart-edge-dark-mode/${edgeAddonId}`;
 const edgeVersionUrl = `https://img.shields.io/badge/dynamic/json?url=${encodeURIComponent(`https://microsoftedge.microsoft.com/addons/getproductdetailsbycrxid/${edgeAddonId}`)}&query=${encodeURIComponent("$.version")}&label=version`;
 let latestReleaseVersion = "";
 let releaseStatusKey = "releaseChecking";
+let websiteVersion = "1.4.2";
 
 function isMicrosoftEdge() {
   const brands = navigator.userAgentData?.brands;
@@ -129,6 +131,13 @@ function updateReleaseStatus() {
     : message;
 }
 
+function updateFooterVersion() {
+  if (!footerVersionElement) return;
+  const language = document.documentElement.lang;
+  const template = translations[language].footerVersion;
+  footerVersionElement.textContent = template.replace("{version}", websiteVersion);
+}
+
 function setLanguage(language) {
   const selected = translations[language] ? language : "en";
   document.documentElement.lang = selected;
@@ -144,6 +153,19 @@ function setLanguage(language) {
   languageButton.setAttribute("aria-label", selected === "en" ? "Chuyển ngôn ngữ sang tiếng Việt" : "Switch language to English");
   languageButton.setAttribute("aria-pressed", String(selected === "vi"));
   updateReleaseStatus();
+  updateFooterVersion();
+}
+
+async function loadWebsiteVersion() {
+  try {
+    const response = await fetch("./VERSION", { cache: "no-store" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const text = (await response.text()).trim();
+    if (text) websiteVersion = text;
+  } catch (error) {
+    console.warn("Unable to load website VERSION file, using fallback version.", error);
+  }
+  updateFooterVersion();
 }
 
 async function loadLatestRelease() {
@@ -159,16 +181,18 @@ async function loadLatestRelease() {
     if (!response.ok) throw new Error(`GitHub Releases API returned ${response.status}`);
 
     const release = await response.json();
-    if (typeof release.tag_name !== "string" || !release.tag_name.trim()
-      || typeof release.zipball_url !== "string" || !release.zipball_url.trim()) {
-      throw new Error("GitHub's latest release response is missing its tag or source archive URL");
+    if (typeof release.tag_name !== "string" || !release.tag_name.trim()) {
+      throw new Error("GitHub's latest release response is missing its tag");
     }
 
+    const downloadUrl = `https://codeload.github.com/ahgm0/smart-edge-dark-mode/zip/refs/tags/${encodeURIComponent(release.tag_name)}`;
+
     releaseDownloads.forEach((link) => {
-      link.href = release.zipball_url;
+      link.href = downloadUrl;
       link.removeAttribute("aria-disabled");
       link.removeAttribute("tabindex");
     });
+
     latestReleaseVersion = release.tag_name;
     releaseVersions.forEach((element) => {
       element.textContent = latestReleaseVersion;
@@ -233,6 +257,7 @@ if (isMicrosoftEdge()) {
 }
 
 setLanguage(navigator.language.toLowerCase().startsWith("vi") ? "vi" : "en");
+loadWebsiteVersion();
 languageButton.addEventListener("click", () => {
   setLanguage(document.documentElement.lang === "en" ? "vi" : "en");
 });
