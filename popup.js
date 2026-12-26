@@ -39,6 +39,7 @@ const DATETIME_FORMATTER = new Intl.DateTimeFormat("en-GB", {
 
 let activeTab = null;
 let hostname = "";
+let unsupportedPage = false;
 let settings = null;
 let siteStatus = null;
 let lastUpdateStatus = null;
@@ -268,6 +269,7 @@ async function initialize() {
       pageUrl = null;
     }
     if (!pageUrl || !["http:", "https:"].includes(pageUrl.protocol) || !pageUrl.hostname) {
+      unsupportedPage = true;
       elements.hostname.textContent = window.localize("unsupportedPage");
       elements.status.textContent = window.localize("httpOnly");
       elements.mode.disabled = true;
@@ -278,6 +280,7 @@ async function initialize() {
     }
 
     hostname = pageUrl.hostname;
+    unsupportedPage = false;
     elements.hostname.textContent = hostname;
 
     const response = await sendRuntimeMessage({ type: "SEDM_GET_SETTINGS" });
@@ -384,8 +387,16 @@ elements.languageToggle.addEventListener("click", async () => {
 });
 
 window.addEventListener("smart-edge-language-changed", () => {
+  // hostname and status are dynamic values, but they also carry data-i18n for
+  // their initial loading labels. Restore the live values after applyLanguage
+  // updates the static labels so changing language never resets the current
+  // site to "Loading...".
+  elements.hostname.textContent = hostname
+    || (unsupportedPage ? window.localize("unsupportedPage") : window.localize("loading"));
   if (siteStatus) {
     renderStatus(siteStatus);
+  } else {
+    elements.status.textContent = window.localize(unsupportedPage ? "httpOnly" : "checkingPage");
   }
   if (hasUpdateStatus) {
     renderUpdateStatus(lastUpdateStatus, lastUpdateVersion);
