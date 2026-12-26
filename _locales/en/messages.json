@@ -116,6 +116,9 @@
   "darkModeSkipped": {
     "message": "Skipped (the site already has Dark Mode)"
   },
+  "darkModeNative": {
+    "message": "Native Dark detected"
+  },
   "darkModeOff": {
     "message": "Dark Mode is off"
   },

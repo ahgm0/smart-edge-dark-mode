@@ -187,15 +187,23 @@ async function updateActivatedTab(tabId) {
   }
 }
 
-function setBadge(tabId, enabled) {
+function setBadge(tabId, status) {
   if (typeof tabId !== "number") {
     return;
   }
 
-  const tasks = enabled
+  const applied = Boolean(status && status.applied);
+  const nativeDark = Boolean(status && status.nativeDark && status.skipped);
+  const tasks = applied || nativeDark
     ? [
-      chrome.action.setBadgeBackgroundColor({ tabId, color: "#7c5cff" }),
-      chrome.action.setBadgeText({ tabId, text: "ON" })
+      chrome.action.setBadgeBackgroundColor({
+        tabId,
+        color: applied ? "#7c5cff" : "#2f9e5b"
+      }),
+      chrome.action.setBadgeText({
+        tabId,
+        text: applied ? "ON" : String.fromCharCode(0x2713)
+      })
     ]
     : [chrome.action.setBadgeText({ tabId, text: "" })];
 
@@ -661,7 +669,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (typeof sender.frameId === "number" && sender.frameId !== 0) {
       return false;
     }
-    setBadge(sender.tab && sender.tab.id, Boolean(message.status && message.status.applied));
+    setBadge(sender.tab && sender.tab.id, message.status);
     return false;
   }
 

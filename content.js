@@ -106,6 +106,12 @@
       return false;
     }
 
+    // YouTube and a few other applications use a boolean `dark` attribute on
+    // the document root instead of a data-theme value.
+    if (element.hasAttribute("dark")) {
+      return true;
+    }
+
     for (const name of ["data-theme", "data-color-mode", "data-bs-theme"]) {
       const value = element.getAttribute(name);
       if (value && DARK_ATTR_VALUE_PATTERN.test(value)) {
@@ -140,6 +146,7 @@
 
   function getBackgroundState(elements) {
     let background = null;
+    const body = document.body;
 
     for (const element of elements) {
       try {
@@ -167,7 +174,11 @@
         return "light";
       }
       if (background.luminance < 0.18) {
-        return "dark";
+        // A dark root/body background alone is not proof of a native dark
+        // theme. Some browsers expose a dark UA canvas while the page still
+        // uses dark text; require readable light foreground content before
+        // allowing the extension to skip inversion.
+        return hasLightForegroundText(body || getRootElement()) ? "dark" : null;
       }
       return null;
     }
@@ -177,7 +188,6 @@
       return null;
     }
 
-    const body = document.body;
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
     if (!body || viewportWidth <= 0 || viewportHeight <= 0) {
@@ -215,12 +225,13 @@
             if (details.luminance >= 0.55) {
               lightSamples += 1;
             } else if (details.luminance < 0.18
-              && hasVisibleTextOrInteractiveContent(element)) {
+              && hasVisibleTextOrInteractiveContent(element)
+              && hasLightForegroundText(element)) {
               // A dark canvas/tile/map surface is not sufficient evidence that
               // the whole site is natively dark. Require page-like content in
-              // the sampled dark region to avoid skipping inversion on visual
-              // applications whose transparent document shell overlays dark
-              // imagery or a dark drawing surface.
+              // the sampled dark region and light foreground text to avoid
+              // skipping inversion when the browser/UA supplies a dark
+              // transparent shell around an otherwise light page.
               darkSamples += 1;
             }
             break;
@@ -1064,6 +1075,10 @@
 
   function receiveSettings(value) {
     settings = cleanSettings(value);
+    // Settings can arrive again after the document has finished loading (for
+    // example from the live-site runner). Re-evaluate native dark mode instead
+    // of reusing a result captured while the page shell was incomplete.
+    nativeDarkDetectionDirty = true;
     startObserver();
     applySettings();
   }

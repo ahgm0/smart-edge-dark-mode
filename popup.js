@@ -99,14 +99,14 @@ function refreshOptions() {
 
 function renderStatus(status) {
   siteStatus = status;
-  elements.status.classList.remove("is-on", "is-skipped");
+  elements.status.classList.remove("is-on", "is-skipped", "is-native");
 
   if (status.applied) {
     elements.status.textContent = window.localize("darkModeOn");
     elements.status.classList.add("is-on");
-  } else if (status.skipped) {
-    elements.status.textContent = window.localize("darkModeSkipped");
-    elements.status.classList.add("is-skipped");
+  } else if (status.nativeDark && !status.forced) {
+    elements.status.textContent = window.localize("darkModeNative");
+    elements.status.classList.add("is-skipped", "is-native");
   } else {
     elements.status.textContent = window.localize("darkModeOff");
   }

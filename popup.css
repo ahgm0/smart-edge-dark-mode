@@ -5,10 +5,18 @@
     radial-gradient(ellipse at 10% 0%, rgba(124, 92, 255, 0.18), transparent 46%),
     #10111a;
   color: #f3f2f8;
+  --status_true_color: #8de0b0;
 }
 
 * {
   box-sizing: border-box;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }
 
 html {
@@ -153,11 +161,34 @@ h1 {
 }
 
 .status.is-on {
-  color: #8de0b0;
+  color: var(--status_true_color);  
+  font-size: 10px;    
+  font-weight: 650;
 }
 
 .status.is-skipped {
   color: #e8c77d;
+}
+
+.status.is-native {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--status_true_color);
+  font-weight: 650;
+}
+
+.status.is-native::before {
+  content: "\2713";
+  display: inline-grid;
+  width: 15px;
+  height: 15px;
+  place-items: center;
+  border: 1px solid rgba(185, 217, 155, 0.55);
+  border-radius: 50%;
+  color: var(--status_true_color);
+  font-size: 10px;
+  line-height: 1;
 }
 
 .settings-section {

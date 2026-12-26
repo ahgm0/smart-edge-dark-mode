@@ -138,6 +138,7 @@ function createHarness(cachedSettings = null) {
   const idleCallbacks = [];
   const mutationObservers = [];
   let settingsCallback;
+  let messageListener;
   let backgroundSettingsRequests = 0;
   let computedStyleCalls = 0;
   let lastReportedStatus = null;
@@ -268,7 +269,11 @@ function createHarness(cachedSettings = null) {
   const chrome = {
     runtime: {
       lastError: null,
-      onMessage: { addListener() {} },
+      onMessage: {
+        addListener(listener) {
+          messageListener = listener;
+        }
+      },
       sendMessage(message, callback) {
         if (message.type === "SEDM_GET_SETTINGS") {
           backgroundSettingsRequests += 1;
@@ -377,6 +382,10 @@ function createHarness(cachedSettings = null) {
         settings: overrideSettings || context.SmartEdgeDarkMode.DEFAULT_SETTINGS
       });
     },
+    updateSettings(nextSettings) {
+      const sendResponse = () => {};
+      messageListener({ type: "SEDM_UPDATE_SETTINGS", settings: nextSettings }, {}, sendResponse);
+    },
     windowListeners
   };
 }
@@ -418,6 +427,17 @@ test("keeps native dark detection when a dark marker has a dark background", () 
   const harness = createHarness();
   harness.root.className = "dark";
   harness.body.backgroundColor = "rgb(30, 30, 30)";
+  harness.respondWithSettings();
+
+  assert.equal(harness.lastReportedStatus().nativeDark, true);
+  assert.equal(harness.root.getAttribute("data-smart-edge-dark-mode"), null);
+});
+
+test("recognizes the boolean dark attribute used by YouTube", () => {
+  const harness = createHarness();
+  harness.root.setAttribute("dark", "");
+  harness.body.backgroundColor = "rgb(15, 15, 15)";
+  harness.body.textColor = "rgb(255, 255, 255)";
   harness.respondWithSettings();
 
   assert.equal(harness.lastReportedStatus().nativeDark, true);
@@ -472,6 +492,7 @@ test("preserves native dark detection for a dark wrapper background", () => {
   const wrapper = createElement("main", harness.body);
   wrapper.backgroundColor = "rgb(30, 30, 30)";
   const heading = createElement("h1", wrapper);
+  heading.textColor = "rgb(255, 255, 255)";
   heading.textContent = "Dark page content";
   wrapper.append(heading);
   harness.body.append(wrapper);
@@ -480,6 +501,29 @@ test("preserves native dark detection for a dark wrapper background", () => {
 
   assert.equal(harness.lastReportedStatus().nativeDark, true);
   assert.equal(harness.root.getAttribute("data-smart-edge-dark-mode"), null);
+});
+
+test("rechecks native dark mode when temporary settings arrive after page load", () => {
+  const harness = createHarness();
+  harness.body.backgroundColor = "rgb(30, 30, 30)";
+  harness.body.textColor = "rgb(255, 255, 255)";
+  harness.body.textContent = "Initial dark shell";
+  harness.setSampledElement(harness.body);
+  harness.respondWithSettings();
+  assert.equal(harness.lastReportedStatus().nativeDark, true);
+
+  harness.body.backgroundColor = "rgb(255, 255, 255)";
+  harness.body.textColor = "rgb(0, 0, 0)";
+  harness.updateSettings({
+    mode: "manual",
+    autoStrategy: "system",
+    scheduleStart: "18:00",
+    scheduleEnd: "06:00",
+    overrides: { "example.com": { enabled: true } }
+  });
+
+  assert.equal(harness.lastReportedStatus().nativeDark, false);
+  assert.equal(harness.root.getAttribute("data-smart-edge-dark-mode"), "on");
 });
 
 test("does not infer native dark mode from a dark visual surface without page content", () => {
@@ -492,6 +536,17 @@ test("does not infer native dark mode from a dark visual surface without page co
 
   assert.equal(harness.lastReportedStatus().nativeDark, false);
   assert.equal(harness.root.getAttribute("data-smart-edge-dark-mode"), "on");
+});
+
+test("does not infer native dark mode from dark background with dark page text", () => {
+  const harness = createHarness();
+  harness.body.textContent = "Light page text";
+  harness.body.backgroundColor = "rgb(20, 20, 20)";
+  harness.body.textColor = "rgb(0, 0, 0)";
+  harness.setSampledElement(harness.body);
+  harness.respondWithSettings();
+
+  assert.equal(harness.lastReportedStatus().nativeDark, false);
 });
 
 test("does not preserve gradient regions containing text or controls", () => {

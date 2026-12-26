@@ -111,10 +111,13 @@
     "message": "Không thể đọc trạng thái trang hiện tại."
   },
   "darkModeOn": {
-    "message": "Đang bật Dark Mode"
+    "message": "Dark Mode đang bật"
   },
   "darkModeSkipped": {
     "message": "Tự bỏ qua (Trang đã có Dark Mode)"
+  },
+  "darkModeNative": {
+    "message": "Đã nhận diện Native Dark"
   },
   "darkModeOff": {
     "message": "Đang tắt"

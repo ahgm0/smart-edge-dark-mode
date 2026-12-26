@@ -250,7 +250,7 @@ test("ignores badge updates from non-top-level frames and skips badge color when
   const harness = createHarness(async () => releaseResponse("1.4.2"));
 
   await harness.sendMessage(
-    { type: "SEDM_REPORT_STATUS", status: { applied: true } },
+    { type: "SEDM_REPORT_STATUS", status: { applied: true, nativeDark: false, skipped: false } },
     { tab: { id: 9 }, frameId: 0 }
   );
   await harness.sendMessage(
@@ -260,6 +260,16 @@ test("ignores badge updates from non-top-level frames and skips badge color when
   assert.deepEqual(harness.badgeCalls, [
     { type: "color", tabId: 9, color: "#7c5cff" },
     { type: "text", tabId: 9, text: "ON" }
+  ]);
+
+  harness.badgeCalls.length = 0;
+  await harness.sendMessage(
+    { type: "SEDM_REPORT_STATUS", status: { applied: false, nativeDark: true, skipped: true } },
+    { tab: { id: 9 }, frameId: 0 }
+  );
+  assert.deepEqual(harness.badgeCalls, [
+    { type: "color", tabId: 9, color: "#2f9e5b" },
+    { type: "text", tabId: 9, text: String.fromCharCode(0x2713) }
   ]);
 
   harness.badgeCalls.length = 0;
