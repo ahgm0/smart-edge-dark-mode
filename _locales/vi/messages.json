@@ -33,10 +33,13 @@
     "message": "Chế độ hoạt động"
   },
   "autoMode": {
-    "message": "Auto — tự động"
+    "message": "Tự động"
   },
   "manualMode": {
-    "message": "Manual — thủ công"
+    "message": "Thủ công"
+  },
+  "alwaysOnMode": {
+    "message": "Luôn bật"
   },
   "autoStrategyLabel": {
     "message": "Tự động theo"

@@ -38,6 +38,9 @@
   "manualMode": {
     "message": "Manual"
   },
+  "alwaysOnMode": {
+    "message": "Always On"
+  },
   "autoStrategyLabel": {
     "message": "Automatic based on"
   },

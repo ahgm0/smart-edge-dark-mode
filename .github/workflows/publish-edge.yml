@@ -45,7 +45,7 @@ jobs:
           zip -r dist/extension.zip . \
             -x ".git*" \
             -x ".github*" \
-            -x "tests*" \
+            -x "tests/*.test.js" \
             -x "*.md" \
             -x "README*" \
             -x "CHANGELOG*" \

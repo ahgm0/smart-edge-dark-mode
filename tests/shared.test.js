@@ -35,6 +35,8 @@ test("validates schedule times and normalizes settings and overrides", () => {
       overrides: { "example.com": { enabled: true } }
     }
   );
+  assert.equal(shared.normalizeSettings({ mode: "always" }).mode, "always");
+  assert.equal(shared.normalizeSettings({ mode: "invalid" }).mode, "auto");
 });
 
 test("parses color details once and detects dark colors by luminance", () => {

@@ -6,7 +6,7 @@
     scheduleEnd: "06:00"
   });
 
-  const UPDATE_NOTICE_CLOSE_MS = 30000;
+  const UPDATE_NOTICE_CLOSE_MS = 60000;
 
   function isValidTime(value) {
     return typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
@@ -36,7 +36,7 @@
     }
 
     return {
-      mode: source.mode === "manual" ? "manual" : "auto",
+      mode: source.mode === "manual" || source.mode === "always" ? source.mode : "auto",
       autoStrategy: source.autoStrategy === "schedule" ? "schedule" : "system",
       scheduleStart: isValidTime(source.scheduleStart)
         ? source.scheduleStart

@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.4.19] - 2026-12-26
+
+### Added
+
+- Add a new "Always On" mode that forces dark mode on all websites, regardless of their native theme or content.
+
+### Changed
+
+- Support better for Edge on Mobile by adjusting the popup layout and ensuring all controls are accessible on smaller screens.
+- Change a little other setting.
+
 ## [1.4.18] - 2026-12-24
 
 ### Added

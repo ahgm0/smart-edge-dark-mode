@@ -738,6 +738,9 @@
     if (settings.mode === "manual") {
       return false;
     }
+    if (settings.mode === "always") {
+      return true;
+    }
     return settings.autoStrategy === "schedule"
       ? scheduleIsActive(new Date())
       : mediaQuery.matches;
