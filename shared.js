@@ -7,9 +7,19 @@
   });
 
   const UPDATE_NOTICE_CLOSE_MS = 60000;
+  const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+  const RGB_PATTERN = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i;
+  const HEX_COLOR_PATTERN = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+  const GRADIENT_PATTERN = /(?:repeating-)?(?:linear|radial|conic)-gradient\(/i;
+  const URL_TOKEN_PATTERN = /url\((?:"[^"]*"|'[^']*'|[^)]*)\)/gi;
+  const COLOR_TOKEN_PATTERN = /rgba?\([^)]+\)|#[0-9a-f]{3,8}\b/gi;
+  const REPO_PATH_PATTERN = /^\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/?$/;
+  const BLOCKED_OVERRIDE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+  const MAX_COLOR_CACHE_SIZE = 512;
+  const colorDetailsCache = new Map();
 
   function isValidTime(value) {
-    return typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+    return typeof value === "string" && TIME_PATTERN.test(value);
   }
 
   function normalizeSettings(value) {
@@ -18,7 +28,10 @@
 
     if (source.overrides && typeof source.overrides === "object") {
       for (const [hostname, override] of Object.entries(source.overrides)) {
-        if (!hostname || !override || typeof override !== "object") {
+        if (!hostname
+          || BLOCKED_OVERRIDE_KEYS.has(hostname)
+          || !override
+          || typeof override !== "object") {
           continue;
         }
 
@@ -48,10 +61,19 @@
     };
   }
 
-  function getColorDetails(color) {
-    const match = color && color.match(
-      /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i
-    );
+  function clamp(value, min, max) {
+    return value < min ? min : value > max ? max : value;
+  }
+
+  function linearizeChannel(channel) {
+    const normalized = channel / 255;
+    return normalized <= 0.04045
+      ? normalized / 12.92
+      : Math.pow((normalized + 0.055) / 1.055, 2.4);
+  }
+
+  function parseRgbComponents(color) {
+    const match = color.match(RGB_PATTERN);
     if (!match) {
       return null;
     }
@@ -60,83 +82,128 @@
     const alpha = alphaText
       ? (alphaText.endsWith("%") ? Number(alphaText.slice(0, -1)) / 100 : Number(alphaText))
       : 1;
-    const rgb = [Number(match[1]), Number(match[2]), Number(match[3])];
+    const r = Number(match[1]);
+    const g = Number(match[2]);
+    const b = Number(match[3]);
     if (!Number.isFinite(alpha)
-      || alpha <= 0
-      || rgb.some(channel => !Number.isFinite(channel))) {
+      || !Number.isFinite(r)
+      || !Number.isFinite(g)
+      || !Number.isFinite(b)) {
       return null;
     }
 
-    const maximum = Math.max(...rgb);
-    const minimum = Math.min(...rgb);
-    const luminance = rgb
-      .map(channel => {
-        const normalized = channel / 255;
-        return normalized <= 0.04045
-          ? normalized / 12.92
-          : Math.pow((normalized + 0.055) / 1.055, 2.4);
-      })
-      .reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
-
     return {
-      alpha,
-      rgb,
-      saturation: maximum === 0 ? 0 : (maximum - minimum) / maximum,
-      brightness: maximum / 255,
-      luminance
+      r: clamp(r, 0, 255),
+      g: clamp(g, 0, 255),
+      b: clamp(b, 0, 255),
+      alpha: clamp(alpha, 0, 1)
     };
   }
 
+  function buildColorDetails(r, g, b, alpha) {
+    const maximum = Math.max(r, g, b);
+    const minimum = Math.min(r, g, b);
+    const luminance = 0.2126 * linearizeChannel(r)
+      + 0.7152 * linearizeChannel(g)
+      + 0.0722 * linearizeChannel(b);
+
+    return Object.freeze({
+      alpha,
+      rgb: Object.freeze([r, g, b]),
+      saturation: maximum === 0 ? 0 : (maximum - minimum) / maximum,
+      brightness: maximum / 255,
+      luminance
+    });
+  }
+
+  function getColorDetails(color) {
+    if (typeof color !== "string" || !color) {
+      return null;
+    }
+    if (colorDetailsCache.has(color)) {
+      return colorDetailsCache.get(color);
+    }
+
+    const components = parseRgbComponents(color);
+    const details = components && components.alpha > 0
+      ? buildColorDetails(components.r, components.g, components.b, components.alpha)
+      : null;
+
+    if (colorDetailsCache.size >= MAX_COLOR_CACHE_SIZE) {
+      colorDetailsCache.delete(colorDetailsCache.keys().next().value);
+    }
+    colorDetailsCache.set(color, details);
+    return details;
+  }
+
   function parseColorToken(token) {
-    if (!token) {
+    if (typeof token !== "string" || !token) {
       return null;
     }
     const trimmed = token.trim();
     if (/^rgba?\(/i.test(trimmed)) {
-      const match = trimmed.match(
-        /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i
-      );
-      if (!match) {
+      const components = parseRgbComponents(trimmed);
+      if (!components) {
         return null;
       }
-      const alphaText = match[4];
-      const alpha = alphaText
-        ? (alphaText.endsWith("%") ? Number(alphaText.slice(0, -1)) / 100 : Number(alphaText))
-        : 1;
-      if (!Number.isFinite(alpha) || alpha <= 0) {
-        return { alpha: 0, rgb: [0, 0, 0], saturation: 0, brightness: 0, luminance: 0 };
+      if (components.alpha <= 0) {
+        return Object.freeze({
+          alpha: 0,
+          rgb: Object.freeze([0, 0, 0]),
+          saturation: 0,
+          brightness: 0,
+          luminance: 0
+        });
       }
-      return getColorDetails(trimmed);
+      return buildColorDetails(components.r, components.g, components.b, components.alpha);
     }
 
-    const hexMatch = trimmed.match(/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i);
+    const hexMatch = trimmed.match(HEX_COLOR_PATTERN);
     if (hexMatch) {
       let hex = hexMatch[1];
       if (hex.length === 3 || hex.length === 4) {
-        hex = hex.split("").map(char => char + char).join("");
+        let expanded = "";
+        for (let index = 0; index < hex.length; index += 1) {
+          expanded += hex[index] + hex[index];
+        }
+        hex = expanded;
       }
       const r = Number.parseInt(hex.slice(0, 2), 16);
       const g = Number.parseInt(hex.slice(2, 4), 16);
       const b = Number.parseInt(hex.slice(4, 6), 16);
       const a = hex.length === 8 ? Number.parseInt(hex.slice(6, 8), 16) / 255 : 1;
       if (a <= 0) {
-        return { alpha: 0, rgb: [r, g, b], saturation: 0, brightness: 0, luminance: 0 };
+        return Object.freeze({
+          alpha: 0,
+          rgb: Object.freeze([r, g, b]),
+          saturation: 0,
+          brightness: 0,
+          luminance: 0
+        });
       }
-      return getColorDetails(`rgba(${r}, ${g}, ${b}, ${a})`);
+      return buildColorDetails(r, g, b, a);
     }
 
     return null;
   }
 
   function getGradientColorStops(backgroundImage) {
-    if (!backgroundImage || !/(?:repeating-)?(?:linear|radial|conic)-gradient\(/i.test(backgroundImage)) {
+    if (!backgroundImage || !GRADIENT_PATTERN.test(backgroundImage)) {
       return [];
     }
-    const withoutUrls = backgroundImage.replace(/url\((?:"[^"]*"|'[^']*'|[^)]*)\)/gi, "");
-    const tokens = withoutUrls.match(
-      /rgba?\([^)]+\)|#[0-9a-f]{3,8}\b/gi
-    ) || [];
-    return tokens.map(parseColorToken).filter(Boolean);
+    const withoutUrls = backgroundImage.replace(URL_TOKEN_PATTERN, "");
+    const tokens = withoutUrls.match(COLOR_TOKEN_PATTERN);
+    if (!tokens) {
+      return [];
+    }
+    const stops = [];
+    for (let index = 0; index < tokens.length; index += 1) {
+      const parsed = parseColorToken(tokens[index]);
+      if (parsed) {
+        stops.push(parsed);
+      }
+    }
+    return stops;
   }
 
   function getGradientSummary(backgroundImage) {
@@ -188,8 +255,11 @@
       return null;
     }
 
-    const match = url.pathname.match(/^\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/?$/);
-    return match ? `/${match[1]}/${match[2]}` : null;
+    const match = url.pathname.match(REPO_PATH_PATTERN);
+    if (!match || match[1] === "." || match[1] === ".." || match[2] === "." || match[2] === "..") {
+      return null;
+    }
+    return `/${match[1]}/${match[2]}`;
   }
 
   function getReleaseApiUrl(homepageUrl) {

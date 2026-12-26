@@ -36,6 +36,9 @@ function createPopupHarness() {
   for (const id of ids) {
     elements.set(id, {
       addEventListener() {},
+      removeAttribute(name) {
+        delete this[name];
+      },
       classList: {
         add() {},
         remove() {},

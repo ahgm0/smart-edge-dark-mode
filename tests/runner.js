@@ -61,6 +61,7 @@ function waitForTab(tabId) {
       finished = true;
       clearTimeout(timeout);
       chrome.tabs.onUpdated.removeListener(onUpdated);
+      chrome.tabs.onRemoved.removeListener(onRemoved);
       if (error) {
         reject(error);
       } else {
@@ -72,12 +73,18 @@ function waitForTab(tabId) {
         finish(null, tab);
       }
     };
+    const onRemoved = removedTabId => {
+      if (removedTabId === tabId) {
+        finish(new Error(window.localize("runnerContentUnavailable")));
+      }
+    };
     const timeout = setTimeout(
       () => finish(new Error(window.localize("runnerTabLoadTimeout"))),
       TAB_LOAD_TIMEOUT_MS
     );
 
     chrome.tabs.onUpdated.addListener(onUpdated);
+    chrome.tabs.onRemoved.addListener(onRemoved);
     chrome.tabs.get(tabId, tab => {
       if (chrome.runtime.lastError) {
         finish(new Error(chrome.runtime.lastError.message));
@@ -190,7 +197,7 @@ function renderResult(test, result) {
   const link = document.createElement("a");
   link.href = test.url;
   link.target = "_blank";
-  link.rel = "noreferrer";
+  link.rel = "noopener noreferrer";
   link.textContent = test.url;
 
   card.append(top, group, setup, link);

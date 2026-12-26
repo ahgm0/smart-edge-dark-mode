@@ -5,7 +5,6 @@
     radial-gradient(ellipse at 10% 0%, rgba(124, 92, 255, 0.18), transparent 46%),
     #10111a;
   color: #f3f2f8;
-  
 }
 
 * {
@@ -308,7 +307,13 @@ input[type="time"]:focus {
   padding: 0;
   color: #a99af3;
   font-size: 11px;
-  cursor: default;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.view-on-github:hover,
+.view-on-github:focus-visible {
+  text-decoration: underline;
 }
 
 .message {

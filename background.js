@@ -25,7 +25,12 @@ const RELEASE_API_URL = SmartEdgeDarkMode.getReleaseApiUrl(
   chrome.runtime.getManifest().homepage_url
 );
 const RELEASE_API_BASE_URL = RELEASE_API_URL.replace(/\/releases\/latest\/?$/, "/releases");
-let pendingSettingsBroadcast = null;
+const REPOSITORY_PATH = new URL(RELEASE_API_URL).pathname
+  .replace(/^\/repos/, "")
+  .replace(/\/releases\/latest\/?$/, "");
+const RELEASE_PAGE_BASE_URL = `https://github.com${REPOSITORY_PATH}/releases/tag/`;
+const pendingSettingsBroadcasts = new Map();
+let cachedNoticeTabInfo;
 
 function normalizeSettings(value) {
   return SmartEdgeDarkMode.normalizeSettings(value);
@@ -68,28 +73,64 @@ async function readSettings() {
   }
 }
 
+function trackPendingBroadcast(serialized) {
+  pendingSettingsBroadcasts.set(
+    serialized,
+    (pendingSettingsBroadcasts.get(serialized) || 0) + 1
+  );
+}
+
+function consumePendingBroadcast(serialized) {
+  const count = pendingSettingsBroadcasts.get(serialized) || 0;
+  if (count <= 0) {
+    return false;
+  }
+  if (count === 1) {
+    pendingSettingsBroadcasts.delete(serialized);
+  } else {
+    pendingSettingsBroadcasts.set(serialized, count - 1);
+  }
+  return true;
+}
+
 async function writeSettings(value) {
   const settings = normalizeSettings(value);
   const area = await getStorageArea();
-  pendingSettingsBroadcast = JSON.stringify(settings);
+  const serialized = JSON.stringify(settings);
+  trackPendingBroadcast(serialized);
 
   try {
-    await area.set({ [SETTINGS_KEY]: settings });
-    await chrome.storage.local.set({
-      [STORAGE_AREA_KEY]: area === chrome.storage.local ? "local" : "sync"
-    });
+    if (area === chrome.storage.local) {
+      await chrome.storage.local.set({
+        [SETTINGS_KEY]: settings,
+        [STORAGE_AREA_KEY]: "local",
+        [SETTINGS_CACHE_KEY]: settings
+      });
+    } else {
+      await area.set({ [SETTINGS_KEY]: settings });
+      await chrome.storage.local.set({
+        [STORAGE_AREA_KEY]: "sync",
+        [SETTINGS_CACHE_KEY]: settings
+      });
+    }
   } catch (error) {
     if (area === chrome.storage.local) {
+      consumePendingBroadcast(serialized);
       throw error;
     }
 
-    await chrome.storage.local.set({
-      [SETTINGS_KEY]: settings,
-      [STORAGE_AREA_KEY]: "local"
-    });
+    try {
+      await chrome.storage.local.set({
+        [SETTINGS_KEY]: settings,
+        [STORAGE_AREA_KEY]: "local",
+        [SETTINGS_CACHE_KEY]: settings
+      });
+    } catch (fallbackError) {
+      consumePendingBroadcast(serialized);
+      throw fallbackError;
+    }
   }
 
-  await cacheSettingsForStartup(settings);
   await updateActiveTabs(settings);
   return settings;
 }
@@ -99,7 +140,7 @@ function isExpectedTabUnavailableError(error) {
     ? error.message
     : String(error);
 
-  return /No tab with id:|Receiving end does not exist|Could not establish connection/i.test(message);
+  return /No tab with id:|Receiving end does not exist|Could not establish connection|The tab was closed|Frame with ID \d+ (?:was removed|is showing error page)/i.test(message);
 }
 
 function logTabApiError(operation, tabId, error) {
@@ -151,10 +192,14 @@ function setBadge(tabId, enabled) {
     return;
   }
 
-  void Promise.all([
-    chrome.action.setBadgeBackgroundColor({ tabId, color: "#7c5cff" }),
-    chrome.action.setBadgeText({ tabId, text: enabled ? "ON" : "" })
-  ]).catch(error => logTabApiError("update the badge", tabId, error));
+  const tasks = enabled
+    ? [
+      chrome.action.setBadgeBackgroundColor({ tabId, color: "#7c5cff" }),
+      chrome.action.setBadgeText({ tabId, text: "ON" })
+    ]
+    : [chrome.action.setBadgeText({ tabId, text: "" })];
+
+  void Promise.all(tasks).catch(error => logTabApiError("update the badge", tabId, error));
 }
 
 function parseUpdateVersion(value) {
@@ -212,10 +257,7 @@ async function fetchGitHubRelease(url) {
 }
 
 function getReleasePageUrl(tag) {
-  const homepageUrl = chrome.runtime.getManifest().homepage_url;
-  const homepage = new URL(homepageUrl);
-  const repositoryPath = homepage.pathname.replace(/\/$/, "");
-  return `https://github.com${repositoryPath}/releases/tag/${encodeURIComponent(tag)}`;
+  return `${RELEASE_PAGE_BASE_URL}${encodeURIComponent(tag)}`;
 }
 
 async function fetchLatestRelease(checkedAt) {
@@ -235,7 +277,8 @@ async function fetchLatestRelease(checkedAt) {
   }
 
   const release = await response.json();
-  const latestParts = parseUpdateVersion(release && release.tag_name);
+  const rawTag = release && typeof release.tag_name === "string" ? release.tag_name.trim() : "";
+  const latestParts = parseUpdateVersion(rawTag);
   const currentVersion = chrome.runtime.getManifest().version;
   const currentParts = parseUpdateVersion(currentVersion);
 
@@ -243,14 +286,13 @@ async function fetchLatestRelease(checkedAt) {
     throw new Error("The current or published extension version is invalid.");
   }
 
-  const tag = release.tag_name;
-  const latestVersion = tag.replace(/^v/i, "");
+  const latestVersion = rawTag.replace(/^v/i, "");
 
   return {
     status: compareUpdateVersions(latestParts, currentParts) > 0 ? "available" : "current",
     currentVersion,
     latestVersion,
-    releaseUrl: getReleasePageUrl(tag),
+    releaseUrl: getReleasePageUrl(rawTag),
     publishedAt: typeof release.published_at === "string"
       && Number.isFinite(Date.parse(release.published_at))
       ? release.published_at
@@ -274,7 +316,7 @@ async function fetchReleaseForVersion(version) {
   const normalizedVersion = version.trim().replace(/^v/i, "");
   const tagCandidates = [`v${normalizedVersion}`, normalizedVersion];
 
-  for (const tag of [...new Set(tagCandidates)]) {
+  for (const tag of tagCandidates) {
     const url = `${RELEASE_API_BASE_URL}/tags/${encodeURIComponent(tag)}`;
     const response = await fetchGitHubRelease(url);
 
@@ -291,12 +333,12 @@ async function fetchReleaseForVersion(version) {
       continue;
     }
 
-    const releaseParts = parseUpdateVersion(release.tag_name);
+    const actualTag = typeof release.tag_name === "string" ? release.tag_name.trim() : "";
+    const releaseParts = parseUpdateVersion(actualTag);
     if (!releaseParts || compareUpdateVersions(releaseParts, targetParts) !== 0) {
       continue;
     }
 
-    const actualTag = release.tag_name;
     const body = typeof release.body === "string" ? release.body.trim() : "";
 
     return {
@@ -382,16 +424,25 @@ function logAutomaticUpdateCheckError(error) {
   console.error("Smart Edge Dark Mode could not check for updates:", error);
 }
 
+async function getNoticeTabInfo() {
+  if (cachedNoticeTabInfo !== undefined) {
+    return cachedNoticeTabInfo;
+  }
+  const stored = await chrome.storage.local.get(UPDATE_NOTICE_TAB_KEY);
+  const info = stored[UPDATE_NOTICE_TAB_KEY];
+  cachedNoticeTabInfo = info && typeof info.tabId === "number" ? info : null;
+  return cachedNoticeTabInfo;
+}
+
 async function clearNoticeTabReference(tabId) {
   if (typeof tabId !== "number") {
     return;
   }
 
   try {
-    const stored = await chrome.storage.local.get(UPDATE_NOTICE_TAB_KEY);
-    const info = stored[UPDATE_NOTICE_TAB_KEY];
-
+    const info = await getNoticeTabInfo();
     if (info && info.tabId === tabId) {
+      cachedNoticeTabInfo = null;
       await chrome.storage.local.remove(UPDATE_NOTICE_TAB_KEY);
     }
   } catch (error) {
@@ -415,10 +466,8 @@ async function closeNoticeTabById(tabId) {
 
 async function cleanupExpiredNoticeTab() {
   try {
-    const stored = await chrome.storage.local.get(UPDATE_NOTICE_TAB_KEY);
-    const info = stored[UPDATE_NOTICE_TAB_KEY];
-
-    if (!info || typeof info.tabId !== "number") {
+    const info = await getNoticeTabInfo();
+    if (!info) {
       return;
     }
 
@@ -436,13 +485,13 @@ async function openUpdateNoticeTab(version) {
   const tab = await chrome.tabs.create({ url, active: true });
 
   if (tab && typeof tab.id === "number") {
+    const info = {
+      tabId: tab.id,
+      closeAt: Date.now() + UPDATE_NOTICE_CLOSE_MS
+    };
+    cachedNoticeTabInfo = info;
     try {
-      await chrome.storage.local.set({
-        [UPDATE_NOTICE_TAB_KEY]: {
-          tabId: tab.id,
-          closeAt: Date.now() + UPDATE_NOTICE_CLOSE_MS
-        }
-      });
+      await chrome.storage.local.set({ [UPDATE_NOTICE_TAB_KEY]: info });
     } catch (error) {
       // The notice page has its own timer, so failure to store the tab ID is non-fatal.
       console.error("Smart Edge Dark Mode could not store update notice tab state:", error);
@@ -453,76 +502,83 @@ async function openUpdateNoticeTab(version) {
 }
 
 chrome.runtime.onInstalled.addListener(async details => {
-  void scheduleUpdateCheck().catch(logAutomaticUpdateCheckError);
-
-  let latestRelease = null;
   try {
-    latestRelease = await checkForUpdates();
+    void scheduleUpdateCheck().catch(logAutomaticUpdateCheckError);
+
+    const storedSettings = await readSettings();
+    const settingsArea = await getStorageArea();
+    const currentSettings = await settingsArea.get(SETTINGS_KEY);
+
+    if (!currentSettings[SETTINGS_KEY]) {
+      await writeSettings({ ...DEFAULT_SETTINGS, overrides: storedSettings.overrides });
+    } else {
+      await cacheSettingsForStartup(storedSettings);
+    }
+
+    if (!details || details.reason !== "update") {
+      void checkForUpdates().catch(logAutomaticUpdateCheckError);
+      return;
+    }
+
+    const currentVersion = chrome.runtime.getManifest().version;
+    const previousVersion = details.previousVersion || "";
+    const noticeStore = await chrome.storage.local.get(UPDATE_NOTICE_KEY);
+    const previousNotice = noticeStore[UPDATE_NOTICE_KEY];
+
+    const shouldOpenNotice = !previousNotice
+      || previousNotice.version !== currentVersion
+      || previousNotice.previousVersion !== previousVersion
+      || previousNotice.shown !== true;
+
+    if (!shouldOpenNotice) {
+      void checkForUpdates().catch(logAutomaticUpdateCheckError);
+      return;
+    }
+
+    const [latestResult, exactResult] = await Promise.allSettled([
+      checkForUpdates(),
+      fetchReleaseForVersion(currentVersion)
+    ]);
+
+    const latestRelease = latestResult.status === "fulfilled" ? latestResult.value : null;
+    if (latestResult.status === "rejected") {
+      logAutomaticUpdateCheckError(latestResult.reason);
+    }
+
+    const exactRelease = exactResult.status === "fulfilled" ? exactResult.value : null;
+    if (exactResult.status === "rejected") {
+      // Keep the update notice usable even when GitHub is temporarily unavailable.
+      console.error("Smart Edge Dark Mode could not load the changelog for this version:", exactResult.reason);
+    }
+
+    const notice = {
+      version: currentVersion,
+      previousVersion,
+      releaseVersion: exactRelease ? exactRelease.releaseVersion : "",
+      releaseTag: exactRelease ? exactRelease.releaseTag : "",
+      releaseUrl: exactRelease ? exactRelease.releaseUrl : "",
+      body: exactRelease ? exactRelease.body : "",
+      notes: exactRelease ? exactRelease.notes : [],
+      changelogAvailable: Boolean(exactRelease),
+      latestPublishedVersion: latestRelease && latestRelease.latestVersion
+        ? latestRelease.latestVersion
+        : "",
+      shown: true,
+      updatedAt: Date.now()
+    };
+
+    // Write once, before creating the tab. The notice page removes this item after
+    // reading it; writing it again after tabs.create would reintroduce stale state.
+    await chrome.storage.local.set({ [UPDATE_NOTICE_KEY]: notice });
+
+    try {
+      await openUpdateNoticeTab(currentVersion);
+    } catch (error) {
+      await chrome.storage.local.remove(UPDATE_NOTICE_KEY);
+      console.error("Smart Edge Dark Mode could not open update notice tab:", error);
+    }
   } catch (error) {
-    logAutomaticUpdateCheckError(error);
-  }
-
-  const storedSettings = await readSettings();
-  const settingsArea = await getStorageArea();
-  const currentSettings = await settingsArea.get(SETTINGS_KEY);
-
-  if (!currentSettings[SETTINGS_KEY]) {
-    await writeSettings({ ...DEFAULT_SETTINGS, overrides: storedSettings.overrides });
-  } else {
-    await cacheSettingsForStartup(storedSettings);
-  }
-
-  if (!details || details.reason !== "update") {
-    return;
-  }
-
-  const currentVersion = chrome.runtime.getManifest().version;
-  const previousVersion = details.previousVersion || "";
-  const noticeStore = await chrome.storage.local.get(UPDATE_NOTICE_KEY);
-  const previousNotice = noticeStore[UPDATE_NOTICE_KEY];
-
-  const shouldOpenNotice = !previousNotice
-    || previousNotice.version !== currentVersion
-    || previousNotice.previousVersion !== previousVersion
-    || previousNotice.shown !== true;
-
-  if (!shouldOpenNotice) {
-    return;
-  }
-
-  let exactRelease = null;
-  try {
-    exactRelease = await fetchReleaseForVersion(currentVersion);
-  } catch (error) {
-    // Keep the update notice usable even when GitHub is temporarily unavailable.
-    console.error("Smart Edge Dark Mode could not load the changelog for this version:", error);
-  }
-
-  const notice = {
-    version: currentVersion,
-    previousVersion,
-    releaseVersion: exactRelease ? exactRelease.releaseVersion : "",
-    releaseTag: exactRelease ? exactRelease.releaseTag : "",
-    releaseUrl: exactRelease ? exactRelease.releaseUrl : "",
-    body: exactRelease ? exactRelease.body : "",
-    notes: exactRelease ? exactRelease.notes : [],
-    changelogAvailable: Boolean(exactRelease),
-    latestPublishedVersion: latestRelease && latestRelease.latestVersion
-      ? latestRelease.latestVersion
-      : "",
-    shown: true,
-    updatedAt: Date.now()
-  };
-
-  // Write once, before creating the tab. The notice page removes this item after
-  // reading it; writing it again after tabs.create would reintroduce stale state.
-  await chrome.storage.local.set({ [UPDATE_NOTICE_KEY]: notice });
-
-  try {
-    await openUpdateNoticeTab(currentVersion);
-  } catch (error) {
-    await chrome.storage.local.remove(UPDATE_NOTICE_KEY);
-    console.error("Smart Edge Dark Mode could not open update notice tab:", error);
+    console.error("Smart Edge Dark Mode failed during onInstalled setup:", error);
   }
 });
 
@@ -589,7 +645,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   if (message.type === "SEDM_CHECK_FOR_UPDATES") {
     checkForUpdates()
-      .then(updateStatus => sendResponse({ ok: true, updateStatus }))
+      .then(updateStatus => sendResponse({
+        ok: true,
+        updateStatus,
+        currentVersion: chrome.runtime.getManifest().version
+      }))
       .catch(error => {
         console.error("Smart Edge Dark Mode could not check for updates:", error);
         sendResponse({ ok: false, error: chrome.i18n.getMessage("updateFailed") });
@@ -598,6 +658,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   if (message.type === "SEDM_REPORT_STATUS") {
+    if (typeof sender.frameId === "number" && sender.frameId !== 0) {
+      return false;
+    }
     setBadge(sender.tab && sender.tab.id, Boolean(message.status && message.status.applied));
     return false;
   }
@@ -618,14 +681,13 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
       }
 
       const settings = normalizeSettings(changes[SETTINGS_KEY].newValue);
-      await cacheSettingsForStartup(settings);
       const serialized = JSON.stringify(settings);
 
-      if (serialized === pendingSettingsBroadcast) {
-        pendingSettingsBroadcast = null;
+      if (consumePendingBroadcast(serialized)) {
         return;
       }
 
+      await cacheSettingsForStartup(settings);
       await updateActiveTabs(settings);
     })
     .catch(error => console.error("Smart Edge Dark Mode could not sync settings:", error));

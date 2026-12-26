@@ -144,6 +144,10 @@ function createHarness(cachedSettings = null) {
   let sampledElement = null;
   let clock = 0;
 
+  let querySelectorAllCalls = 0;
+  let setIntervalCalls = 0;
+  let clearIntervalCalls = 0;
+  let mediaMatches = true;
   const document = {
     documentElement: root,
     body,
@@ -154,6 +158,7 @@ function createHarness(cachedSettings = null) {
       return sampledElement ? [sampledElement] : [];
     },
     querySelectorAll() {
+      querySelectorAllCalls += 1;
       return [];
     },
     createTreeWalker(scope, whatToShow) {
@@ -187,11 +192,40 @@ function createHarness(cachedSettings = null) {
       }
       collectElements(scope);
       let index = 0;
-      return {
+      const walker = {
+        currentNode: scope,
         nextNode() {
-          return children[index++] || null;
+          const next = children[index++] || null;
+          if (next) {
+            walker.currentNode = next;
+          }
+          return next;
+        },
+        nextSibling() {
+          const current = walker.currentNode;
+          if (!current || !current.parentElement || current === scope) {
+            return null;
+          }
+          const siblings = current.parentElement.getChildren();
+          const currentIdx = siblings.indexOf(current);
+          if (currentIdx === -1 || currentIdx + 1 >= siblings.length) {
+            return null;
+          }
+          const next = siblings[currentIdx + 1];
+          walker.currentNode = next;
+          index = children.indexOf(next) + 1;
+          return next;
+        },
+        parentNode() {
+          const current = walker.currentNode;
+          if (!current || current === scope || !current.parentElement) {
+            return null;
+          }
+          walker.currentNode = current.parentElement;
+          return current.parentElement;
         }
       };
+      return walker;
     },
     createRange() {
       let scope;
@@ -209,7 +243,12 @@ function createHarness(cachedSettings = null) {
     innerWidth: 1024,
     innerHeight: 768,
     matchMedia() {
-      return { matches: true, addEventListener() {} };
+      return {
+        get matches() {
+          return mediaMatches;
+        },
+        addEventListener() {}
+      };
     },
     requestIdleCallback(callback) {
       idleCallbacks.push(callback);
@@ -265,7 +304,6 @@ function createHarness(cachedSettings = null) {
     MutationObserver,
     URL,
     chrome,
-    clearInterval() {},
     clearTimeout() {},
     document,
     getComputedStyle(element, pseudo) {
@@ -280,7 +318,7 @@ function createHarness(cachedSettings = null) {
       computedStyleCalls += 1;
       return {
         colorScheme: element.colorScheme || "light",
-        display: "block",
+        display: element.display || "block",
         visibility: "visible",
         opacity: "1",
         color: element.textColor || "rgb(0, 0, 0)",
@@ -300,7 +338,11 @@ function createHarness(cachedSettings = null) {
     location: { hostname: "example.com" },
     performance: window.performance,
     setInterval() {
-      return 1;
+      setIntervalCalls += 1;
+      return setIntervalCalls;
+    },
+    clearInterval() {
+      clearIntervalCalls += 1;
     },
     setTimeout() {
       return 1;
@@ -314,17 +356,26 @@ function createHarness(cachedSettings = null) {
   return {
     body,
     backgroundSettingsRequests: () => backgroundSettingsRequests,
+    clearIntervalCalls: () => clearIntervalCalls,
     computedStyleCalls: () => computedStyleCalls,
     documentListeners,
     idleCallbacks,
     lastReportedStatus: () => lastReportedStatus,
     mutationObservers,
+    querySelectorAllCalls: () => querySelectorAllCalls,
     root,
+    setIntervalCalls: () => setIntervalCalls,
+    setMediaMatches(value) {
+      mediaMatches = value;
+    },
     setSampledElement(element) {
       sampledElement = element;
     },
-    respondWithSettings() {
-      settingsCallback({ ok: true, settings: context.SmartEdgeDarkMode.DEFAULT_SETTINGS });
+    respondWithSettings(overrideSettings = null) {
+      settingsCallback({
+        ok: true,
+        settings: overrideSettings || context.SmartEdgeDarkMode.DEFAULT_SETTINGS
+      });
     },
     windowListeners
   };
@@ -944,4 +995,119 @@ test("preserves translucent dark overlay badges with light foreground text", () 
   assert.equal(badge.getAttribute("data-sedm-preserve"), "on");
   assert.equal(iconWrapper.getAttribute("data-sedm-preserve"), "on");
   assert.equal(icon.getAttribute("data-sedm-text-contrast"), null);
+});
+
+test("skips subtrees of protected regions, SVG elements, and display:none nodes", () => {
+  const harness = createHarness();
+  const darkFooter = createElement("footer", harness.body);
+  darkFooter.backgroundColor = "rgb(15, 15, 15)";
+  const footerChild = createElement("div", darkFooter);
+  const footerLink = createElement("a", footerChild);
+  footerChild.append(footerLink);
+  darkFooter.append(footerChild);
+
+  const svg = createElement("svg", harness.body);
+  const pathNode = createElement("path", svg);
+  svg.append(pathNode);
+
+  const hidden = createElement("div", harness.body);
+  hidden.display = "none";
+  const hiddenChild = createElement("span", hidden);
+  hidden.append(hiddenChild);
+
+  const trailing = createElement("div", harness.body);
+  trailing.backgroundColor = "rgb(20, 20, 20)";
+  harness.body.append(darkFooter);
+  harness.body.append(svg);
+  harness.body.append(hidden);
+  harness.body.append(trailing);
+  harness.respondWithSettings();
+
+  const callsBefore = harness.computedStyleCalls();
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+  const callsAfter = harness.computedStyleCalls() - callsBefore;
+
+  assert.equal(darkFooter.getAttribute("data-sedm-preserve"), "on");
+  assert.equal(trailing.getAttribute("data-sedm-preserve"), "on");
+  // Should visit body, darkFooter, hidden, trailing (plus 1 shell recheck on darkFooter)
+  // without calling getComputedStyle on footerChild, footerLink, pathNode, or hiddenChild.
+  assert.ok(callsAfter <= 6, `Expected <= 6 style calls, got ${callsAfter}`);
+});
+
+test("does not force contrast on light text that has its own opaque light background inside a light parent", () => {
+  const harness = createHarness();
+  const parent = createElement("section", harness.body);
+  parent.backgroundColor = "rgb(255, 255, 255)";
+  const selfLight = createElement("p", parent);
+  selfLight.backgroundColor = "rgb(255, 255, 255)";
+  selfLight.textColor = "rgb(255, 255, 255)";
+  selfLight.textContent = "Hidden white on white";
+  parent.append(selfLight);
+  harness.body.append(parent);
+  harness.respondWithSettings();
+
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+
+  assert.equal(selfLight.getAttribute("data-sedm-text-contrast"), null);
+});
+
+test("skips native-dark detection and DOM count queries when disabled", () => {
+  const harness = createHarness();
+  harness.body.backgroundColor = "rgb(255, 255, 255)";
+  harness.respondWithSettings({
+    mode: "manual",
+    autoStrategy: "system",
+    scheduleStart: "18:00",
+    scheduleEnd: "06:00",
+    overrides: {}
+  });
+
+  assert.equal(harness.root.getAttribute("data-smart-edge-dark-mode"), null);
+  assert.equal(harness.computedStyleCalls(), 0);
+  assert.equal(harness.querySelectorAllCalls(), 0);
+});
+
+test("does not reset the schedule interval on repeated applySettings calls", () => {
+  const harness = createHarness();
+  harness.body.backgroundColor = "rgb(255, 255, 255)";
+  harness.respondWithSettings({
+    mode: "auto",
+    autoStrategy: "schedule",
+    scheduleStart: "00:00",
+    scheduleEnd: "00:00",
+    overrides: {}
+  });
+
+  assert.equal(harness.setIntervalCalls(), 1);
+  assert.equal(harness.clearIntervalCalls(), 0);
+
+  harness.windowListeners.get("pageshow")({ persisted: false });
+  assert.equal(harness.setIntervalCalls(), 1);
+  assert.equal(harness.clearIntervalCalls(), 0);
+});
+
+test("skips attribute mutations inside an already-protected region", () => {
+  const harness = createHarness();
+  const darkPanel = createElement("section", harness.body);
+  darkPanel.backgroundColor = "rgb(20, 20, 20)";
+  const child = createElement("span", darkPanel);
+  darkPanel.append(child);
+  harness.body.append(darkPanel);
+  harness.respondWithSettings();
+
+  while (harness.idleCallbacks.length > 0) {
+    harness.idleCallbacks.shift()({ didTimeout: true, timeRemaining: () => 10 });
+  }
+  assert.equal(darkPanel.getAttribute("data-sedm-preserve"), "on");
+
+  harness.mutationObservers[0].callback([{
+    type: "attributes",
+    attributeName: "class",
+    target: child
+  }]);
+  assert.equal(harness.idleCallbacks.length, 0);
 });

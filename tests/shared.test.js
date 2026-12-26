@@ -112,3 +112,23 @@ test("trusts only release-tag URLs for the configured GitHub repository", () => 
     true
   );
 });
+
+test("ignores prototype keys in overrides and normalizes edge-case colors", () => {
+  const input = JSON.parse('{"overrides":{"__proto__":{"enabled":true},"constructor":{"enabled":true},"prototype":{"enabled":true},"ok.com":{"enabled":false}}}');
+  const normalized = shared.normalizeSettings(input);
+  assert.deepEqual(Object.keys(normalized.overrides), ["ok.com"]);
+  assert.equal(Object.prototype.hasOwnProperty.call(normalized.overrides, "constructor"), false);
+
+  const clamped = shared.getColorDetails("rgba(300, 0, 128, 150%)");
+  assert.deepEqual(Array.from(clamped.rgb), [255, 0, 128]);
+  assert.equal(clamped.alpha, 1);
+  assert.equal(Object.isFrozen(clamped), true);
+  assert.equal(shared.getColorDetails("rgba(300, 0, 128, 150%)"), clamped);
+  assert.equal(shared.getColorDetails("rgba(0, 0, 0, 0)"), null);
+
+  const hexGrad = shared.getGradientSummary("linear-gradient(#0008, #111f)");
+  assert.equal(hexGrad.isDarkOverlay, true);
+  assert.equal(hexGrad.isDark, false);
+
+  assert.throws(() => shared.getReleaseApiUrl("https://github.com/../repo"));
+});

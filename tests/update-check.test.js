@@ -21,16 +21,32 @@ function createHarness(fetchImplementation, activeTabs = []) {
   let activatedTabListener;
   let removedTabListener;
   let storageChangedListener;
+  const badgeCalls = [];
+  const storageGetsByKey = new Map();
+  let storageRemovedKeys = [];
   const storedValues = {};
   const storageArea = {
     async get(key) {
+      storageGetsByKey.set(key, (storageGetsByKey.get(key) || 0) + 1);
       return { [key]: storedValues[key] };
     },
     async set(values) {
       Object.assign(storedValues, values);
+    },
+    async remove(key) {
+      storageRemovedKeys.push(key);
+      delete storedValues[key];
     }
   };
   const chrome = {
+    action: {
+      async setBadgeBackgroundColor(details) {
+        badgeCalls.push({ type: "color", ...details });
+      },
+      async setBadgeText(details) {
+        badgeCalls.push({ type: "text", ...details });
+      }
+    },
     runtime: {
       getManifest: () => ({
         version: "1.4.2",
@@ -96,8 +112,11 @@ function createHarness(fetchImplementation, activeTabs = []) {
   vm.runInNewContext(backgroundSource, context);
 
   return {
+    badgeCalls,
     storedValues,
     sentTabMessages,
+    storageGetCount: key => storageGetsByKey.get(key) || 0,
+    storageRemovedKeys,
     activateTab(tabId) {
       activatedTabListener({ tabId });
     },
@@ -109,9 +128,9 @@ function createHarness(fetchImplementation, activeTabs = []) {
         smartEdgeDarkModeSettings: { newValue: settings }
       }, areaName);
     },
-    sendMessage(message) {
+    sendMessage(message, sender = {}) {
       return new Promise(resolve => {
-        const keepAlive = messageListeners[0](message, {}, resolve);
+        const keepAlive = messageListeners[0](message, sender, resolve);
         if (!keepAlive) {
           resolve(null);
         }
@@ -225,4 +244,76 @@ test("updates active tabs on save and inactive tabs on activation", async () => 
   harness.activateTab(5);
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(harness.sentTabMessages.map(message => message.tabId), [5]);
+});
+
+test("ignores badge updates from non-top-level frames and skips badge color when clearing", async () => {
+  const harness = createHarness(async () => releaseResponse("1.4.2"));
+
+  await harness.sendMessage(
+    { type: "SEDM_REPORT_STATUS", status: { applied: true } },
+    { tab: { id: 9 }, frameId: 0 }
+  );
+  await harness.sendMessage(
+    { type: "SEDM_REPORT_STATUS", status: { applied: false } },
+    { tab: { id: 9 }, frameId: 2 }
+  );
+  assert.deepEqual(harness.badgeCalls, [
+    { type: "color", tabId: 9, color: "#7c5cff" },
+    { type: "text", tabId: 9, text: "ON" }
+  ]);
+
+  harness.badgeCalls.length = 0;
+  await harness.sendMessage(
+    { type: "SEDM_REPORT_STATUS", status: { applied: false } },
+    { tab: { id: 9 }, frameId: 0 }
+  );
+  assert.deepEqual(harness.badgeCalls, [
+    { type: "text", tabId: 9, text: "" }
+  ]);
+});
+
+test("deduplicates rapid consecutive settings writes without reverting active tabs", async () => {
+  const harness = createHarness(
+    async () => releaseResponse("1.4.2"),
+    [{ id: 1, active: true }]
+  );
+
+  const first = await harness.sendMessage({
+    type: "SEDM_SAVE_SETTINGS",
+    settings: { mode: "manual", overrides: {} }
+  });
+  const second = await harness.sendMessage({
+    type: "SEDM_SAVE_SETTINGS",
+    settings: { mode: "always", overrides: {} }
+  });
+
+  harness.sentTabMessages.length = 0;
+  harness.notifySettingsChanged(first.settings);
+  harness.notifySettingsChanged(second.settings);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(harness.sentTabMessages, []);
+});
+
+test("trims release tag whitespace and returns currentVersion on manual update check", async () => {
+  const harness = createHarness(async () => releaseResponse("  v1.10.0  "));
+
+  const response = await harness.sendMessage({ type: "SEDM_CHECK_FOR_UPDATES" });
+
+  assert.equal(response.ok, true);
+  assert.equal(response.currentVersion, "1.4.2");
+  assert.equal(response.updateStatus.latestVersion, "1.10.0");
+  assert.equal(
+    response.updateStatus.releaseUrl,
+    "https://github.com/ahgm0/smart-edge-dark-mode/releases/tag/v1.10.0"
+  );
+});
+
+test("caches update notice tab lookup across tab switches", async () => {
+  const harness = createHarness(async () => releaseResponse("1.4.2"));
+  harness.activateTab(1);
+  await new Promise(resolve => setImmediate(resolve));
+  harness.activateTab(2);
+  harness.activateTab(3);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(harness.storageGetCount("smartEdgeDarkModeNoticeTabId"), 1);
 });

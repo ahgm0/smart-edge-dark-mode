@@ -32,6 +32,25 @@
     '[role="navigation"]',
     "[tabindex]"
   ].join(", ");
+  const SEMANTIC_SHELL_SELECTOR = 'header, nav, footer, [role="banner"]';
+  const PROTECTION_SELECTOR = `[${PRESERVE_ATTRIBUTE}], [${BORDER_ATTRIBUTE}], [${BACKGROUND_ATTRIBUTE}], [${TEXT_CONTRAST_ATTRIBUTE}]`;
+  const ACTIVE_PROTECTION_SELECTOR = `[${PRESERVE_ATTRIBUTE}="on"], [${BACKGROUND_ATTRIBUTE}="on"]`;
+  const SKIP_SUBTREE_TAGS = new Set([
+    "IMG",
+    "VIDEO",
+    "PICTURE",
+    "CANVAS",
+    "SVG",
+    "IFRAME",
+    "SCRIPT",
+    "STYLE",
+    "NOSCRIPT",
+    "TEMPLATE"
+  ]);
+  const BORDER_SIDES = ["Top", "Right", "Bottom", "Left"];
+  const DARK_ATTR_VALUE_PATTERN = /\b(dark|night|black)\b/i;
+  const DARK_THEME_CLASS_PATTERN = /^(?:(?:theme|is|has|mode|color[-_]scheme)[-_]+)?(?:dark|night)(?:[-_]*(?:mode|theme|active|enabled|on|selected))*$/i;
+  const URL_FUNC_PATTERN = /\burl\(/i;
   const THEME_ATTRIBUTES = [
     "class",
     "style",
@@ -55,11 +74,13 @@
   let visualScanScheduled = false;
   let visualScanHandle = null;
   let visualScanHandleType = null;
+  let visualScanNeedsShellRecheck = false;
   let visualScanPromise = Promise.resolve();
   let resolveVisualScan = null;
   let visualProtectionsInitialized = false;
   let shouldApplyDarkMode = false;
   let nativeDarkDetectionDirty = true;
+  let lastBackgroundNeedsWrapperCheck = true;
   let cachedNativeDark = false;
   let lastStatus = null;
   const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
@@ -73,6 +94,13 @@
     return SmartEdgeDarkMode.normalizeSettings(value);
   }
 
+  function getHostnameOverride() {
+    if (!settings || !Object.prototype.hasOwnProperty.call(settings.overrides, location.hostname)) {
+      return null;
+    }
+    return settings.overrides[location.hostname];
+  }
+
   function hasDarkMarker(element) {
     if (!element) {
       return false;
@@ -80,7 +108,7 @@
 
     for (const name of ["data-theme", "data-color-mode", "data-bs-theme"]) {
       const value = element.getAttribute(name);
-      if (value && /\b(dark|night|black)\b/i.test(value)) {
+      if (value && DARK_ATTR_VALUE_PATTERN.test(value)) {
         return true;
       }
     }
@@ -92,8 +120,9 @@
     const classValue = typeof element.className === "string"
       ? element.className
       : element.getAttribute("class") || "";
-    const darkThemeClassPattern = /^(?:(?:theme|is|has|mode|color[-_]scheme)[-_]+)?(?:dark|night)(?:[-_]*(?:mode|theme|active|enabled|on|selected))*$/i;
-    return classValue.split(/\s+/).some(className => darkThemeClassPattern.test(className));
+    return classValue
+      ? classValue.split(/\s+/).some(className => DARK_THEME_CLASS_PATTERN.test(className))
+      : false;
   }
 
   function compositeBackground(foreground, background) {
@@ -102,72 +131,79 @@
       return null;
     }
 
-    const rgb = foreground.rgb.map((channel, index) => (
-      channel * foreground.alpha
-      + background.rgb[index] * background.alpha * (1 - foreground.alpha)
-    ) / alpha);
-    return getColorDetails(`rgba(${rgb.join(", ")}, ${alpha})`);
+    const inverseAlpha = 1 - foreground.alpha;
+    const r = (foreground.rgb[0] * foreground.alpha + background.rgb[0] * background.alpha * inverseAlpha) / alpha;
+    const g = (foreground.rgb[1] * foreground.alpha + background.rgb[1] * background.alpha * inverseAlpha) / alpha;
+    const b = (foreground.rgb[2] * foreground.alpha + background.rgb[2] * background.alpha * inverseAlpha) / alpha;
+    return getColorDetails(`rgba(${r}, ${g}, ${b}, ${alpha})`);
   }
 
   function getBackgroundState(elements) {
     let background = null;
-    let needsWrapperCheck = false;
 
     for (const element of elements) {
       try {
         const style = getComputedStyle(element);
         if (style.backgroundImage && style.backgroundImage !== "none") {
+          lastBackgroundNeedsWrapperCheck = true;
           return null;
         }
 
         const layer = getColorDetails(style.backgroundColor);
         if (!layer) {
-          needsWrapperCheck = true;
           continue;
         }
         background = background
           ? compositeBackground(layer, background)
           : layer;
       } catch {
-        needsWrapperCheck = true;
+        // Keep checking remaining elements and fall back to wrapper sampling.
       }
     }
 
     if (background && background.alpha >= 0.65) {
+      lastBackgroundNeedsWrapperCheck = false;
       if (background.luminance >= 0.55) {
         return "light";
       }
       if (background.luminance < 0.18) {
         return "dark";
       }
-    } else {
-      needsWrapperCheck = true;
+      return null;
     }
 
-    if (!needsWrapperCheck || typeof document.elementsFromPoint !== "function") {
+    lastBackgroundNeedsWrapperCheck = true;
+    if (typeof document.elementsFromPoint !== "function") {
       return null;
     }
 
     const body = document.body;
-    if (!body) {
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    if (!body || viewportWidth <= 0 || viewportHeight <= 0) {
       return null;
     }
 
+    const maxX = Math.max(0, viewportWidth - 3);
+    const maxY = Math.max(0, viewportHeight - 3);
+    const leftX = Math.min(2, maxX);
+    const topY = Math.min(2, maxY);
     const samplePoints = [
-      [2, 2],
-      [window.innerWidth - 3, 2],
-      [2, window.innerHeight - 3],
-      [window.innerWidth - 3, window.innerHeight - 3],
-      [Math.floor(window.innerWidth / 2), Math.floor(window.innerHeight / 2)]
+      [leftX, topY],
+      [maxX, topY],
+      [leftX, maxY],
+      [maxX, maxY],
+      [Math.floor(viewportWidth / 2), Math.floor(viewportHeight / 2)]
     ];
     let lightSamples = 0;
     let darkSamples = 0;
+    const rootElement = getRootElement();
 
     for (const [x, y] of samplePoints) {
       const hit = document.elementsFromPoint(x, y)
         .find(element => element && element.nodeType === 1);
       let element = hit;
-      while (element && element !== body && element !== getRootElement()) {
+      while (element && element !== body && element !== rootElement) {
         try {
           const style = getComputedStyle(element);
           if (style.backgroundImage && style.backgroundImage !== "none") {
@@ -206,36 +242,44 @@
   const getGradientSummary = SmartEdgeDarkMode.getGradientSummary;
   const isDarkColor = SmartEdgeDarkMode.isDarkColor;
 
+  function clearElementProtections(element) {
+    if (element.hasAttribute(PRESERVE_ATTRIBUTE)) {
+      element.removeAttribute(PRESERVE_ATTRIBUTE);
+    }
+    if (element.hasAttribute(BORDER_ATTRIBUTE)) {
+      element.removeAttribute(BORDER_ATTRIBUTE);
+    }
+    if (element.hasAttribute(BACKGROUND_ATTRIBUTE)) {
+      element.removeAttribute(BACKGROUND_ATTRIBUTE);
+    }
+    if (element.hasAttribute(TEXT_CONTRAST_ATTRIBUTE)) {
+      element.removeAttribute(TEXT_CONTRAST_ATTRIBUTE);
+    }
+  }
+
   function clearVisualProtections(scope = document.documentElement) {
     if (!scope) {
       return;
     }
 
-    const selector = `[${PRESERVE_ATTRIBUTE}], [${BORDER_ATTRIBUTE}], [${BACKGROUND_ATTRIBUTE}], [${TEXT_CONTRAST_ATTRIBUTE}]`;
-    if (scope.nodeType === 1 && scope.matches(selector)) {
-      scope.removeAttribute(PRESERVE_ATTRIBUTE);
-      scope.removeAttribute(BORDER_ATTRIBUTE);
-      scope.removeAttribute(BACKGROUND_ATTRIBUTE);
-      scope.removeAttribute(TEXT_CONTRAST_ATTRIBUTE);
+    if (scope.nodeType === 1 && scope.matches(PROTECTION_SELECTOR)) {
+      clearElementProtections(scope);
     }
-    scope.querySelectorAll(selector).forEach(element => {
-      element.removeAttribute(PRESERVE_ATTRIBUTE);
-      element.removeAttribute(BORDER_ATTRIBUTE);
-      element.removeAttribute(BACKGROUND_ATTRIBUTE);
-      element.removeAttribute(TEXT_CONTRAST_ATTRIBUTE);
-    });
+    scope.querySelectorAll(PROTECTION_SELECTOR).forEach(clearElementProtections);
   }
 
   function finishVisualScan() {
+    const shouldRecheckShells = visualScanNeedsShellRecheck || !visualProtectionsInitialized;
     visualScanCurrent = null;
     visualScanScheduled = false;
     visualScanHandle = null;
     visualScanHandleType = null;
-    // Re-evaluate semantic shells after the full DOM scan. Some themes load
+    visualScanNeedsShellRecheck = false;
+    // Re-evaluate semantic shells after full DOM scans. Some themes load
     // footer/header CSS late, so their computed background can be transparent
     // during the first pass and become dark afterwards.
-    if (shouldApplyDarkMode) {
-      document.querySelectorAll("header, nav, footer, [role=\"banner\"]")
+    if (shouldApplyDarkMode && shouldRecheckShells) {
+      document.querySelectorAll(SEMANTIC_SHELL_SELECTOR)
         .forEach(processVisualProtectionElement);
     }
     visualProtectionsInitialized = shouldApplyDarkMode;
@@ -254,6 +298,7 @@
   function cancelVisualScan() {
     visualScanQueue = [];
     visualScanCurrent = null;
+    visualScanNeedsShellRecheck = false;
     if (visualScanScheduled && visualScanHandle !== null) {
       if (visualScanHandleType === "idle" && typeof window.cancelIdleCallback === "function") {
         window.cancelIdleCallback(visualScanHandle);
@@ -272,14 +317,12 @@
   }
 
   function clearDescendantProtections(element) {
-    element.querySelectorAll(
-      `[${PRESERVE_ATTRIBUTE}], [${BORDER_ATTRIBUTE}], [${BACKGROUND_ATTRIBUTE}], [${TEXT_CONTRAST_ATTRIBUTE}]`
-    ).forEach(descendant => {
-      descendant.removeAttribute(PRESERVE_ATTRIBUTE);
-      descendant.removeAttribute(BORDER_ATTRIBUTE);
-      descendant.removeAttribute(BACKGROUND_ATTRIBUTE);
-      descendant.removeAttribute(TEXT_CONTRAST_ATTRIBUTE);
-    });
+    element.querySelectorAll(PROTECTION_SELECTOR).forEach(clearElementProtections);
+  }
+
+  function setProtectedRegion(element, attribute) {
+    element.setAttribute(attribute, "on");
+    clearDescendantProtections(element);
   }
 
   function getBackgroundProtectionTarget(element, style) {
@@ -305,8 +348,28 @@
     return element;
   }
 
+  function isElementSelfVisible(target, styleCache) {
+    if (styleCache.has(target)) {
+      return styleCache.get(target);
+    }
+    const rect = target.getBoundingClientRect();
+    if (rect.width <= 1 || rect.height <= 1) {
+      styleCache.set(target, false);
+      return false;
+    }
+    const style = getComputedStyle(target);
+    const visible = style.display !== "none"
+      && style.visibility !== "hidden"
+      && style.visibility !== "collapse"
+      && Number.parseFloat(style.opacity) !== 0;
+    styleCache.set(target, visible);
+    return visible;
+  }
+
   function hasVisibleText(element, directOnly = false, textPredicate = null) {
     const textWalker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const visibilityCache = new Map();
+    const range = document.createRange();
     let textNode = textWalker.nextNode();
     while (textNode) {
       if (textNode.textContent.trim()
@@ -315,14 +378,7 @@
         let visible = true;
         let ancestor = textNode.parentElement;
         while (ancestor) {
-          const rect = ancestor.getBoundingClientRect();
-          const style = getComputedStyle(ancestor);
-          if (rect.width <= 1
-            || rect.height <= 1
-            || style.display === "none"
-            || style.visibility === "hidden"
-            || style.visibility === "collapse"
-            || Number.parseFloat(style.opacity) === 0) {
+          if (!isElementSelfVisible(ancestor, visibilityCache)) {
             visible = false;
             break;
           }
@@ -333,10 +389,16 @@
         }
 
         if (visible) {
-          const range = document.createRange();
           range.selectNodeContents(textNode);
-          if (Array.from(range.getClientRects()).some(rect => rect.width > 1 && rect.height > 1)
-            && (!textPredicate || textPredicate(textNode.parentElement))) {
+          const rects = range.getClientRects();
+          let hasRect = false;
+          for (let index = 0; index < rects.length; index += 1) {
+            if (rects[index].width > 1 && rects[index].height > 1) {
+              hasRect = true;
+              break;
+            }
+          }
+          if (hasRect && (!textPredicate || textPredicate(textNode.parentElement))) {
             return true;
           }
         }
@@ -348,9 +410,9 @@
   }
 
   function hasVisibleTextOrInteractiveContent(element) {
-    return hasVisibleText(element)
-      || element.matches(INTERACTIVE_CONTENT_SELECTOR)
-      || Boolean(element.querySelector(INTERACTIVE_CONTENT_SELECTOR));
+    return element.matches(INTERACTIVE_CONTENT_SELECTOR)
+      || Boolean(element.querySelector(INTERACTIVE_CONTENT_SELECTOR))
+      || hasVisibleText(element);
   }
 
   function isDarkOverlayStyle(style) {
@@ -411,7 +473,7 @@
     while (ancestor) {
       const ancestorStyle = getComputedStyle(ancestor);
       if (ancestorStyle.backgroundImage && ancestorStyle.backgroundImage !== "none") {
-        if (/\burl\(/i.test(ancestorStyle.backgroundImage)) {
+        if (URL_FUNC_PATTERN.test(ancestorStyle.backgroundImage)) {
           return false;
         }
         const gradient = getGradientSummary(ancestorStyle.backgroundImage);
@@ -433,28 +495,25 @@
     return false;
   }
 
-  function evaluateColoredSurface(element, foreground, isDarkBackground) {
-    const hasLightForeground = hasLightForegroundText(element, foreground);
-    const shouldPreserveDarkPanel = isDarkBackground
-      && hasLightForeground
-      && !isLargeInteractiveRegion(element);
+  function evaluateColoredSurface(element, getForeground, isDarkBackground) {
     // Site shells often contain a logo/image and inherit a misleading dark
     // text color even though their computed background is genuinely dark.
     // Preserve semantic dark shells so the page-wide invert does not turn a
     // dark header/navigation/footer into a bright band.
-    const isDarkSemanticShell = isDarkBackground
-      && element.matches("header, nav, footer, [role=\"banner\"]");
-    if (isDarkSemanticShell) {
-      element.setAttribute(PRESERVE_ATTRIBUTE, "on");
-      clearDescendantProtections(element);
+    if (isDarkBackground && element.matches(SEMANTIC_SHELL_SELECTOR)) {
+      setProtectedRegion(element, PRESERVE_ATTRIBUTE);
       return true;
     }
-    if (hasVisibleTextOrInteractiveContent(element)
-      && !shouldPreserveDarkPanel) {
+    if (isDarkBackground
+      && !isLargeInteractiveRegion(element)
+      && hasLightForegroundText(element, getForeground())) {
+      setProtectedRegion(element, PRESERVE_ATTRIBUTE);
+      return true;
+    }
+    if (hasVisibleTextOrInteractiveContent(element)) {
       return false;
     }
-    element.setAttribute(PRESERVE_ATTRIBUTE, "on");
-    clearDescendantProtections(element);
+    setProtectedRegion(element, PRESERVE_ATTRIBUTE);
     return true;
   }
 
@@ -473,122 +532,161 @@
   }
 
   function processVisualProtectionElement(element) {
-    element.removeAttribute(PRESERVE_ATTRIBUTE);
-    element.removeAttribute(BORDER_ATTRIBUTE);
-    element.removeAttribute(BACKGROUND_ATTRIBUTE);
-    element.removeAttribute(TEXT_CONTRAST_ATTRIBUTE);
-    if (element.matches("img, video, picture, canvas, svg, iframe, script, style")) {
-      return;
+    clearElementProtections(element);
+    if (SKIP_SUBTREE_TAGS.has(element.tagName.toUpperCase())) {
+      return true;
     }
-    if (element.parentElement
-      && element.parentElement.closest(
-        `[${PRESERVE_ATTRIBUTE}="on"], [${BACKGROUND_ATTRIBUTE}="on"]`
-      )) {
-      return;
+    if (element.parentElement && element.parentElement.closest(ACTIVE_PROTECTION_SELECTOR)) {
+      return true;
     }
 
     let style;
     try {
       style = getComputedStyle(element);
     } catch {
-      return;
+      return true;
+    }
+    if (style.display === "none") {
+      return true;
     }
 
-    const foreground = getColorDetails(style.color);
+    let foregroundLoaded = false;
+    let foregroundValue = null;
+    const getForeground = () => {
+      if (!foregroundLoaded) {
+        foregroundLoaded = true;
+        foregroundValue = getColorDetails(style.color);
+      }
+      return foregroundValue;
+    };
+
     if (style.backgroundImage && style.backgroundImage !== "none") {
       const target = getBackgroundProtectionTarget(element, style);
-      const containsImage = /\burl\(/i.test(style.backgroundImage);
+      const containsImage = URL_FUNC_PATTERN.test(style.backgroundImage);
       if (!containsImage) {
         const gradient = getGradientSummary(style.backgroundImage);
         if (gradient && (gradient.isDark || gradient.isSaturated)) {
-          evaluateColoredSurface(element, foreground, gradient.isDark);
-          return;
+          return evaluateColoredSurface(element, getForeground, gradient.isDark);
         }
         if (hasVisibleTextOrInteractiveContent(target)) {
-          return;
+          return false;
         }
-        target.setAttribute(BACKGROUND_ATTRIBUTE, "on");
-        clearDescendantProtections(target);
-        return;
+        setProtectedRegion(target, BACKGROUND_ATTRIBUTE);
+        return target === element;
       }
 
       const hasMixedContent = hasVisibleTextOrInteractiveContent(target);
+      if (!hasMixedContent) {
+        setProtectedRegion(target, BACKGROUND_ATTRIBUTE);
+        return target === element;
+      }
+
       const targetRect = target.getBoundingClientRect();
       const isCompactImage = targetRect.width <= MIXED_BACKGROUND_IMAGE_MAX_SIZE
         && targetRect.height <= MIXED_BACKGROUND_IMAGE_MAX_SIZE;
-      const inlineGradient = getGradientSummary(style.backgroundImage);
-      const hasDarkInlineScrim = Boolean(inlineGradient && inlineGradient.isDarkOverlay);
-      const hasDarkScrim = hasMixedContent
-        && !isLargeInteractiveRegion(target)
-        && (hasDarkInlineScrim
-          || hasDarkPseudoOverlay(element)
-          || (target !== element && hasDarkPseudoOverlay(target)));
-      const isMediaCardWithLightText = hasMixedContent
-        && !isLargeInteractiveRegion(target)
-        && window.innerWidth > 0
-        && window.innerHeight > 0
-        && targetRect.width < window.innerWidth * 0.85
-        && targetRect.height < window.innerHeight * 0.85
-        && hasLightForegroundText(target);
-      if (hasMixedContent
-        && !isCompactImage
-        && !hasDarkScrim
-        && !isMediaCardWithLightText) {
-        return;
+      if (isCompactImage) {
+        setProtectedRegion(target, BACKGROUND_ATTRIBUTE);
+        return target === element;
       }
-      target.setAttribute(BACKGROUND_ATTRIBUTE, "on");
-      clearDescendantProtections(target);
-      return;
+
+      if (!isLargeInteractiveRegion(target)) {
+        const inlineGradient = getGradientSummary(style.backgroundImage);
+        const hasDarkScrim = Boolean(inlineGradient && inlineGradient.isDarkOverlay)
+          || hasDarkPseudoOverlay(element)
+          || (target !== element && hasDarkPseudoOverlay(target));
+        const isMediaCardWithLightText = !hasDarkScrim
+          && window.innerWidth > 0
+          && window.innerHeight > 0
+          && targetRect.width < window.innerWidth * 0.85
+          && targetRect.height < window.innerHeight * 0.85
+          && hasLightForegroundText(target);
+        if (hasDarkScrim || isMediaCardWithLightText) {
+          setProtectedRegion(target, BACKGROUND_ATTRIBUTE);
+          return target === element;
+        }
+      }
+      return false;
     }
     if (element === document.body) {
-      return;
+      return false;
     }
 
     const background = getColorDetails(style.backgroundColor);
     if (background
       && background.alpha >= 0.65
       && (background.saturation >= 0.42 || background.luminance < 0.18)) {
-      evaluateColoredSurface(element, foreground, background.luminance < 0.18);
-      return;
+      return evaluateColoredSurface(element, getForeground, background.luminance < 0.18);
     }
 
     if (background
       && background.alpha >= 0.4
       && background.luminance < 0.18
       && !isLargeInteractiveRegion(element)
-      && hasLightForegroundText(element, foreground)) {
-      element.setAttribute(PRESERVE_ATTRIBUTE, "on");
-      clearDescendantProtections(element);
-      return;
+      && hasLightForegroundText(element, getForeground())) {
+      setProtectedRegion(element, PRESERVE_ATTRIBUTE);
+      return true;
     }
 
     if (hasCoveringImage(element) && hasDarkPseudoOverlay(element)) {
-      element.setAttribute(PRESERVE_ATTRIBUTE, "on");
-      clearDescendantProtections(element);
-      return;
+      setProtectedRegion(element, PRESERVE_ATTRIBUTE);
+      return true;
     }
 
-    if (foreground
-      && foreground.alpha >= 0.65
-      && foreground.luminance >= 0.72
-      && hasVisibleText(element, true)
-      && hasLightAncestorBackground(element)) {
-      element.setAttribute(TEXT_CONTRAST_ATTRIBUTE, "on");
-      return;
+    if (!background || background.alpha < 0.65) {
+      const foreground = getForeground();
+      if (foreground
+        && foreground.alpha >= 0.65
+        && foreground.luminance >= 0.72
+        && hasVisibleText(element, true)
+        && hasLightAncestorBackground(element)) {
+        element.setAttribute(TEXT_CONTRAST_ATTRIBUTE, "on");
+        return false;
+      }
     }
 
-    const hasVisibleBorder = ["Top", "Right", "Bottom", "Left"].some(side => {
+    let lastBorderColorString = "";
+    let lastBorderColor = null;
+    for (let index = 0; index < BORDER_SIDES.length; index += 1) {
+      const side = BORDER_SIDES[index];
       const width = Number.parseFloat(style[`border${side}Width`]);
-      const color = getColorDetails(style[`border${side}Color`]);
-      return width > 0
-        && color
-        && color.alpha >= 0.7
-        && color.saturation <= 0.12
-        && color.brightness >= 0.72;
-    });
-    if (hasVisibleBorder) {
-      element.setAttribute(BORDER_ATTRIBUTE, "on");
+      if (!(width > 0)) {
+        continue;
+      }
+      const colorString = style[`border${side}Color`];
+      if (colorString !== lastBorderColorString) {
+        lastBorderColorString = colorString;
+        lastBorderColor = getColorDetails(colorString);
+      }
+      if (lastBorderColor
+        && lastBorderColor.alpha >= 0.7
+        && lastBorderColor.saturation <= 0.12
+        && lastBorderColor.brightness >= 0.72) {
+        element.setAttribute(BORDER_ATTRIBUTE, "on");
+        break;
+      }
     }
+    return false;
+  }
+
+  function advancePastSubtree(scan, element) {
+    if (element === scan.scope || !element.isConnected) {
+      return null;
+    }
+    const walker = scan.walker;
+    if (typeof walker.nextSibling === "function" && typeof walker.parentNode === "function") {
+      walker.currentNode = element;
+      while (true) {
+        const sibling = walker.nextSibling();
+        if (sibling) {
+          return sibling;
+        }
+        const parent = walker.parentNode();
+        if (!parent || parent === scan.scope) {
+          return null;
+        }
+      }
+    }
+    return walker.nextNode();
   }
 
   function scheduleVisualScan() {
@@ -645,8 +743,10 @@
         continue;
       }
       const element = scan.next;
-      scan.next = scan.walker.nextNode();
-      processVisualProtectionElement(element);
+      const skipSubtree = processVisualProtectionElement(element);
+      scan.next = skipSubtree
+        ? advancePastSubtree(scan, element)
+        : scan.walker.nextNode();
       visited += 1;
     }
 
@@ -660,6 +760,9 @@
   function queueVisualProtectionScan(scope) {
     if (!scope || scope.nodeType !== 1 || !shouldApplyDarkMode) {
       return;
+    }
+    if (scope === document.body || scope.matches(SEMANTIC_SHELL_SELECTOR)) {
+      visualScanNeedsShellRecheck = true;
     }
     if (!resolveVisualScan) {
       visualScanPromise = new Promise(resolve => {
@@ -731,7 +834,7 @@
   }
 
   function getEnabledPreference() {
-    const override = settings.overrides[location.hostname];
+    const override = getHostnameOverride();
     if (override && typeof override.enabled === "boolean") {
       return override.enabled;
     }
@@ -758,23 +861,60 @@
   }
 
   function getVisualProtectionCounts() {
+    if (!shouldApplyDarkMode) {
+      return {
+        protectedRegions: 0,
+        protectedBorders: 0,
+        protectedBackgrounds: 0
+      };
+    }
+
+    let protectedRegions = 0;
+    let protectedBorders = 0;
+    let protectedBackgrounds = 0;
+    const elements = document.querySelectorAll(PROTECTION_SELECTOR);
+    for (let index = 0; index < elements.length; index += 1) {
+      const element = elements[index];
+      if (element.getAttribute(PRESERVE_ATTRIBUTE) === "on") {
+        protectedRegions += 1;
+      }
+      if (element.getAttribute(BORDER_ATTRIBUTE) === "on") {
+        protectedBorders += 1;
+      }
+      if (element.getAttribute(BACKGROUND_ATTRIBUTE) === "on") {
+        protectedBackgrounds += 1;
+      }
+    }
     return {
-      protectedRegions: document.querySelectorAll(`[${PRESERVE_ATTRIBUTE}="on"]`).length,
-      protectedBorders: document.querySelectorAll(`[${BORDER_ATTRIBUTE}="on"]`).length,
-      protectedBackgrounds: document.querySelectorAll(`[${BACKGROUND_ATTRIBUTE}="on"]`).length
+      protectedRegions,
+      protectedBorders,
+      protectedBackgrounds
     };
   }
 
+  function cancelQueuedApply() {
+    if (applyFrame === null) {
+      return;
+    }
+    if (typeof window.cancelAnimationFrame === "function") {
+      window.cancelAnimationFrame(applyFrame);
+    } else {
+      clearTimeout(applyFrame);
+    }
+    applyFrame = null;
+  }
+
   function applySettings() {
+    cancelQueuedApply();
     const rootElement = getRootElement();
     if (!rootElement || !settings) {
       return;
     }
 
-    const override = settings.overrides[location.hostname] || {};
-    const enabled = getEnabledPreference() || override.forceDark === true;
+    const override = getHostnameOverride() || {};
     const forceDark = override.forceDark === true;
-    const nativeDark = detectNativeDarkMode();
+    const enabled = getEnabledPreference() || forceDark;
+    const nativeDark = enabled && !forceDark ? detectNativeDarkMode() : cachedNativeDark;
     const shouldApply = enabled && (forceDark || !nativeDark);
     shouldApplyDarkMode = shouldApply;
 
@@ -838,35 +978,43 @@
       let shouldApply = false;
       for (const record of records) {
         if (record.type === "childList") {
-          record.addedNodes.forEach(node => {
-            if (node.nodeType === 1) {
-              const protectedAncestor = node.parentElement
-                && node.parentElement.closest(
-                  `[${PRESERVE_ATTRIBUTE}="on"], [${BACKGROUND_ATTRIBUTE}="on"]`
-                );
-              queueVisualProtectionScan(protectedAncestor || node);
+          const target = record.target;
+          const targetProtectedAncestor = target
+            && target.nodeType === 1
+            && target.closest(ACTIVE_PROTECTION_SELECTOR);
+          let hasElementAdded = false;
+
+          for (let index = 0; index < record.addedNodes.length; index += 1) {
+            const node = record.addedNodes[index];
+            if (node.nodeType !== 1) {
+              continue;
             }
-          });
-          if (record.target === document.body || record.target === rootElement) {
+            hasElementAdded = true;
+            if (targetProtectedAncestor) {
+              queueVisualProtectionScan(targetProtectedAncestor);
+              break;
+            }
+            const protectedAncestor = node.parentElement && node.parentElement !== target
+              ? node.parentElement.closest(ACTIVE_PROTECTION_SELECTOR)
+              : null;
+            queueVisualProtectionScan(protectedAncestor || node);
+          }
+
+          if (hasElementAdded
+            && (target === document.body || target === rootElement)
+            && (lastBackgroundNeedsWrapperCheck || !document.body)) {
             nativeDarkDetectionDirty = true;
             shouldApply = true;
           }
           continue;
         }
 
-        if (record.attributeName === "class" || record.attributeName === "style") {
-          if (record.target === rootElement || record.target === document.body) {
-            nativeDarkDetectionDirty = true;
-            queueVisualProtectionScan(document.body);
-            shouldApply = true;
-          } else {
-            queueVisualProtectionScan(record.target);
-          }
-        } else if (record.target === rootElement || record.target === document.body) {
+        if (record.target === rootElement || record.target === document.body) {
           nativeDarkDetectionDirty = true;
           queueVisualProtectionScan(document.body);
           shouldApply = true;
-        } else {
+        } else if (!record.target.parentElement
+          || !record.target.parentElement.closest(ACTIVE_PROTECTION_SELECTOR)) {
           queueVisualProtectionScan(record.target);
         }
       }
@@ -903,12 +1051,14 @@
   }
 
   function resetScheduleTimer() {
-    if (scheduleTimer !== null) {
+    const needsTimer = Boolean(
+      settings && settings.mode === "auto" && settings.autoStrategy === "schedule"
+    );
+    if (needsTimer && scheduleTimer === null) {
+      scheduleTimer = setInterval(applySettings, 60 * 1000);
+    } else if (!needsTimer && scheduleTimer !== null) {
       clearInterval(scheduleTimer);
       scheduleTimer = null;
-    }
-    if (settings && settings.mode === "auto" && settings.autoStrategy === "schedule") {
-      scheduleTimer = setInterval(applySettings, 60 * 1000);
     }
   }
 
@@ -978,17 +1128,18 @@
     if (!settings) {
       return null;
     }
-    const override = settings.overrides[location.hostname] || {};
-    const enabled = getEnabledPreference() || override.forceDark === true;
-    const nativeDark = detectNativeDarkMode();
+    const override = getHostnameOverride() || {};
+    const forceDark = override.forceDark === true;
+    const enabled = getEnabledPreference() || forceDark;
+    const nativeDark = enabled && !forceDark ? detectNativeDarkMode() : cachedNativeDark;
     const rootElement = getRootElement();
     const applied = Boolean(rootElement && rootElement.getAttribute(ACTIVE_ATTRIBUTE) === "on");
     return {
       enabled,
       applied,
       nativeDark,
-      skipped: enabled && nativeDark && override.forceDark !== true,
-      forced: override.forceDark === true,
+      skipped: enabled && nativeDark && !forceDark,
+      forced: forceDark,
       hostname: location.hostname,
       ...getVisualProtectionCounts()
     };
@@ -1012,6 +1163,10 @@
     applySettings();
   }, { once: true });
   window.addEventListener("load", () => {
+    if (settings) {
+      nativeDarkDetectionDirty = true;
+      applySettings();
+    }
     if (shouldApplyDarkMode && document.body) {
       queueVisualProtectionScan(document.body);
     }

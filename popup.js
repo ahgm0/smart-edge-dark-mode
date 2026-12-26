@@ -23,6 +23,20 @@ const elements = {
 
 elements.version.textContent = chrome.runtime.getManifest().version;
 
+const DATE_FORMATTER = new Intl.DateTimeFormat("en-GB", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric"
+});
+const DATETIME_FORMATTER = new Intl.DateTimeFormat("en-GB", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit"
+});
+
 let activeTab = null;
 let hostname = "";
 let settings = null;
@@ -30,6 +44,7 @@ let siteStatus = null;
 let lastUpdateStatus = null;
 let lastUpdateVersion = elements.version.textContent;
 let hasUpdateStatus = false;
+let latestSaveId = 0;
 
 function sendRuntimeMessage(message) {
   return new Promise((resolve, reject) => {
@@ -114,17 +129,7 @@ function renderSettings() {
 }
 
 function formatPopupDate(date, includeTime = false) {
-  const options = {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric"
-  };
-  if (includeTime) {
-    options.hour = "2-digit";
-    options.minute = "2-digit";
-    options.second = "2-digit";
-  }
-  return new Intl.DateTimeFormat("en-GB", options).format(date);
+  return (includeTime ? DATETIME_FORMATTER : DATE_FORMATTER).format(date);
 }
 
 function renderUpdateStatus(updateStatus, currentVersion = elements.version.textContent) {
@@ -132,6 +137,7 @@ function renderUpdateStatus(updateStatus, currentVersion = elements.version.text
   lastUpdateVersion = currentVersion;
   hasUpdateStatus = true;
   elements.updateLink.hidden = true;
+  elements.updateLink.removeAttribute("href");
   elements.updatePublishedAt.hidden = true;
   elements.updatePublishedAt.textContent = "";
   elements.updateCheckedAt.textContent = "";
@@ -203,21 +209,34 @@ async function checkForUpdatesNow() {
   }
 }
 
-async function saveSettings() {
+async function saveSettings(nextSettings) {
+  const saveId = ++latestSaveId;
   try {
     const response = await sendRuntimeMessage({
       type: "SEDM_SAVE_SETTINGS",
-      settings
+      settings: nextSettings
     });
+    if (saveId !== latestSaveId) {
+      return;
+    }
     settings = response.settings;
     renderSettings();
     const tabResponse = await sendTabMessage({
       type: "SEDM_UPDATE_SETTINGS",
       settings
     });
+    if (saveId !== latestSaveId) {
+      return;
+    }
     renderStatus(tabResponse.status);
     showMessage("");
   } catch (error) {
+    if (saveId !== latestSaveId) {
+      return;
+    }
+    if (settings) {
+      renderSettings();
+    }
     showMessage(error.message);
   }
 }
@@ -234,8 +253,7 @@ async function updatePageOverride(update) {
   } else {
     overrides[hostname] = current;
   }
-  settings = { ...settings, overrides };
-  await saveSettings();
+  await saveSettings({ ...settings, overrides });
 }
 
 async function initialize() {
@@ -254,13 +272,13 @@ async function initialize() {
       elements.status.textContent = window.localize("httpOnly");
       elements.mode.disabled = true;
       elements.autoStrategy.disabled = true;
+      elements.scheduleStart.disabled = true;
+      elements.scheduleEnd.disabled = true;
       return;
     }
 
     hostname = pageUrl.hostname;
     elements.hostname.textContent = hostname;
-    elements.toggleSite.disabled = false;
-    elements.forceSite.disabled = false;
 
     const response = await sendRuntimeMessage({ type: "SEDM_GET_SETTINGS" });
     settings = response.settings;
@@ -268,6 +286,8 @@ async function initialize() {
 
     const tabResponse = await sendTabMessage({ type: "SEDM_GET_STATUS" });
     renderStatus(tabResponse.status);
+    elements.toggleSite.disabled = false;
+    elements.forceSite.disabled = false;
   } catch (error) {
     showMessage(error.message);
   }
@@ -275,31 +295,33 @@ async function initialize() {
 
 elements.mode.addEventListener("change", () => {
   if (settings) {
-    settings.mode = elements.mode.value;
     refreshOptions();
-    void saveSettings();
+    void saveSettings({ ...settings, mode: elements.mode.value });
   }
 });
 
 elements.autoStrategy.addEventListener("change", () => {
   if (settings) {
-    settings.autoStrategy = elements.autoStrategy.value;
     refreshOptions();
-    void saveSettings();
+    void saveSettings({ ...settings, autoStrategy: elements.autoStrategy.value });
   }
 });
 
 elements.scheduleStart.addEventListener("change", () => {
   if (settings) {
-    settings.scheduleStart = elements.scheduleStart.value || "18:00";
-    void saveSettings();
+    void saveSettings({
+      ...settings,
+      scheduleStart: elements.scheduleStart.value || "18:00"
+    });
   }
 });
 
 elements.scheduleEnd.addEventListener("change", () => {
   if (settings) {
-    settings.scheduleEnd = elements.scheduleEnd.value || "06:00";
-    void saveSettings();
+    void saveSettings({
+      ...settings,
+      scheduleEnd: elements.scheduleEnd.value || "06:00"
+    });
   }
 });
 
@@ -331,8 +353,7 @@ elements.resetSite.addEventListener("click", () => {
   if (settings && hostname) {
     const overrides = { ...settings.overrides };
     delete overrides[hostname];
-    settings = { ...settings, overrides };
-    void saveSettings();
+    void saveSettings({ ...settings, overrides });
   }
 });
 
